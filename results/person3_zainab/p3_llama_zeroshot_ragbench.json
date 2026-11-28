@@ -1,0 +1,114 @@
+{
+  "run_name": "p3_llama_zeroshot_ragbench",
+  "model_name": "meta-llama/Llama-3.2-1B-Instruct",
+  "dataset": "none (zero-shot)",
+  "evaluated_on": "ragbench",
+  "train_label_column": null,
+  "test_label_column": "adherence_score",
+  "trained_run": null,
+  "threshold": 0.5,
+  "data": {
+    "test": {
+      "rows": 2740,
+      "hallucinated_rate": 0.1245
+    }
+  },
+  "encoding": {
+    "test": {
+      "examples": 2740,
+      "truncated_context_rate": 0.177,
+      "mean_tokens": 1110.9
+    }
+  },
+  "test": {
+    "accuracy": 0.8635,
+    "precision": 0.2381,
+    "recall": 0.044,
+    "f1": 0.0743,
+    "macro_f1": 0.5003,
+    "auroc": 0.588,
+    "threshold": 0.5,
+    "n": 2740,
+    "hallucinated_rate": 0.1245,
+    "predicted_hallucinated_rate": 0.023,
+    "confusion_matrix": [
+      [
+        2351,
+        48
+      ],
+      [
+        326,
+        15
+      ]
+    ],
+    "per_source": {
+      "emanual": {
+        "accuracy": 0.8939,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "macro_f1": 0.472,
+        "auroc": 0.5826,
+        "threshold": 0.5,
+        "n": 132,
+        "hallucinated_rate": 0.1061,
+        "predicted_hallucinated_rate": 0.0,
+        "confusion_matrix": [
+          [
+            118,
+            0
+          ],
+          [
+            14,
+            0
+          ]
+        ]
+      },
+      "finqa": {
+        "accuracy": 0.9028,
+        "precision": 0.1351,
+        "recall": 0.0255,
+        "f1": 0.0429,
+        "macro_f1": 0.4959,
+        "auroc": 0.5262,
+        "threshold": 0.5,
+        "n": 2294,
+        "hallucinated_rate": 0.0854,
+        "predicted_hallucinated_rate": 0.0161,
+        "confusion_matrix": [
+          [
+            2066,
+            32
+          ],
+          [
+            191,
+            5
+          ]
+        ]
+      },
+      "techqa": {
+        "accuracy": 0.5637,
+        "precision": 0.3846,
+        "recall": 0.0763,
+        "f1": 0.1274,
+        "macro_f1": 0.4183,
+        "auroc": 0.5585,
+        "threshold": 0.5,
+        "n": 314,
+        "hallucinated_rate": 0.4172,
+        "predicted_hallucinated_rate": 0.0828,
+        "confusion_matrix": [
+          [
+            167,
+            16
+          ],
+          [
+            121,
+            10
+          ]
+        ]
+      }
+    }
+  },
+  "minutes": 13.1
+}
