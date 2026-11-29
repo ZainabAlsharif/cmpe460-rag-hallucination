@@ -166,21 +166,29 @@ class ResultsSummary:
         plt.close(fig)
 
     def plot_per_source(self, path: Path) -> None:
-        runs = [r for r in self.runs if r["test"].get("per_source")]
-        if not runs:
+        """F1 per source domain, one panel per test dataset. Fine-tuned runs only: the zero-shot
+        baselines are near zero everywhere and the rank-ablation runs overlap rank 16."""
+        panels: Dict[str, List[Dict]] = {}
+        for run in self.runs:
+            if run["test"].get("per_source") and not str(run["dataset"]).startswith("none") \
+                    and not self.is_rank_ablation(run):
+                panels.setdefault(run.get("evaluated_on", run["dataset"]), []).append(run)
+        if not panels:
             return
-        fig, ax = plt.subplots(figsize=(8, 4))
-        for run in runs:
-            per = run["test"]["per_source"]
-            names = sorted(per)
-            ax.plot(names, [per[s]["f1"] for s in names], marker="o", markersize=6, linewidth=2,
-                    color=self.color(run["run_name"]),
-                    label=f"{short_model(run['model_name'])} · {self.describe(run)}")
-        ax.set_ylim(0, 1)
-        ax.set_ylabel("F1 (hallucinated class)")
-        ax.set_xlabel("source / domain")
-        ax.legend(fontsize=7, frameon=False)
-        self.style(ax)
+        fig, axes = plt.subplots(1, len(panels), figsize=(5.2 * len(panels), 4.4), squeeze=False)
+        for ax, (tested, runs) in zip(axes[0], sorted(panels.items())):
+            for i, run in enumerate(runs):
+                per = run["test"]["per_source"]
+                names = sorted(per)
+                ax.plot(names, [per[s]["f1"] for s in names], marker="o", markersize=6, linewidth=2,
+                        color=PALETTE[i % len(PALETTE)],
+                        label=f"{short_model(run['model_name'])} · {self.describe(run)}")
+            ax.set_title(f"Test set: {DATASET_NAMES.get(tested, tested)}", color=INK)
+            ax.set_ylim(0, 1)
+            ax.set_ylabel("F1 (hallucinated class)")
+            ax.set_xlabel("source / domain")
+            ax.legend(fontsize=7, frameon=False, loc="upper left")
+            self.style(ax)
         fig.tight_layout()
         fig.savefig(path, dpi=200)
         plt.close(fig)
