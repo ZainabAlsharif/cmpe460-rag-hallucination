@@ -1,5 +1,6 @@
 \begin{table}[h]
     \centering
+    \resizebox{\linewidth}{!}{%
     \begin{tabular}{l l c c c c}
         \textbf{Model} & \textbf{Train $\rightarrow$ Test} & \textbf{Acc} & \textbf{F1} & \textbf{Macro-F1} & \textbf{AUROC} \\ \hline
         Llama-3.2-1B & RAGBench & 0.872 & 0.399 & 0.664 & 0.782 \\
@@ -14,7 +15,7 @@
         Qwen3-1.7B & TRIVIA+ (LoRA r=8) & 0.693 & 0.655 & 0.689 & 0.823 \\
         Qwen3-1.7B & zero-shot on RAGBench & 0.875 & 0.006 & 0.470 & 0.671 \\
         Qwen3-1.7B & zero-shot on TRIVIA+ & 0.640 & 0.025 & 0.402 & 0.540 \\
-    \end{tabular}
+    \end{tabular}}
     \caption[Person 3 results]{Test results of the LoRA-fine-tuned LLM judges. F1, precision and recall refer to the hallucinated class.}
     \label{tab:person3-results}
 \end{table}

@@ -116,10 +116,10 @@ class ResultsSummary:
                          f"{r['macro_f1']:.3f} & {auroc}{end_row}")
         body = "\n".join(lines)
         return (
-            "\\begin{table}[h]\n    \\centering\n    \\begin{tabular}{l l c c c c}\n"
+            "\\begin{table}[h]\n    \\centering\n    \\resizebox{\\linewidth}{!}{%\n    \\begin{tabular}{l l c c c c}\n"
             "        \\textbf{Model} & \\textbf{Train $\\rightarrow$ Test} & \\textbf{Acc} & \\textbf{F1} & "
             "\\textbf{Macro-F1} & \\textbf{AUROC} \\\\ \\hline\n"
-            f"{body}\n    \\end{{tabular}}\n"
+            f"{body}\n    \\end{{tabular}}}}\n"
             "    \\caption[Person 3 results]{Test results of the LoRA-fine-tuned LLM judges. F1, precision and "
             "recall refer to the hallucinated class.}\n    \\label{tab:person3-results}\n\\end{table}\n"
         )
