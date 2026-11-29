@@ -1,0 +1,319 @@
+{
+  "run_name": "p3_qwen3_triviaplus_llmlabels",
+  "model_name": "Qwen/Qwen3-1.7B",
+  "dataset": "triviaplus",
+  "evaluated_on": "triviaplus",
+  "train_label_column": "response_level_label_binary_ws_llm_aaj",
+  "test_label_column": "response_level_label_binary",
+  "data": {
+    "train": {
+      "rows": 2263,
+      "hallucinated_rate": 0.502
+    },
+    "validation": {
+      "rows": 316,
+      "hallucinated_rate": 0.4968
+    },
+    "test": {
+      "rows": 645,
+      "hallucinated_rate": 0.3473
+    }
+  },
+  "encoding": {
+    "train": {
+      "examples": 2263,
+      "truncated_context_rate": 0.3014,
+      "mean_tokens": 800.6
+    },
+    "validation": {
+      "examples": 316,
+      "truncated_context_rate": 0.212,
+      "mean_tokens": 695.1
+    },
+    "test": {
+      "examples": 645,
+      "truncated_context_rate": 0.2744,
+      "mean_tokens": 776.4
+    }
+  },
+  "parameters": {
+    "trainable": 17432576,
+    "total": 1033364480,
+    "trainable_pct": 1.687
+  },
+  "class_weights": [
+    1.004,
+    0.996
+  ],
+  "train_loss": 0.5281,
+  "epochs_log": [
+    {
+      "epoch": 1.0,
+      "loss": 0.6066926121711731,
+      "accuracy": 0.6962,
+      "f1": 0.716,
+      "macro_f1": 0.6947,
+      "auroc": 0.7804,
+      "predicted_hallucinated_rate": 0.5728
+    },
+    {
+      "epoch": 2.0,
+      "loss": 0.6697827577590942,
+      "accuracy": 0.7089,
+      "f1": 0.7143,
+      "macro_f1": 0.7088,
+      "auroc": 0.7773,
+      "predicted_hallucinated_rate": 0.5222
+    }
+  ],
+  "threshold": 0.4126,
+  "validation": {
+    "accuracy": 0.7152,
+    "precision": 0.6959,
+    "recall": 0.758,
+    "f1": 0.7256,
+    "macro_f1": 0.7148,
+    "auroc": 0.7772,
+    "threshold": 0.4126,
+    "n": 316,
+    "hallucinated_rate": 0.4968,
+    "predicted_hallucinated_rate": 0.5411,
+    "confusion_matrix": [
+      [
+        107,
+        52
+      ],
+      [
+        38,
+        119
+      ]
+    ]
+  },
+  "test": {
+    "accuracy": 0.6496,
+    "precision": 0.4974,
+    "recall": 0.8393,
+    "f1": 0.6246,
+    "macro_f1": 0.648,
+    "auroc": 0.7819,
+    "threshold": 0.4126,
+    "n": 645,
+    "hallucinated_rate": 0.3473,
+    "predicted_hallucinated_rate": 0.586,
+    "confusion_matrix": [
+      [
+        231,
+        190
+      ],
+      [
+        36,
+        188
+      ]
+    ],
+    "per_source": {
+      "covid": {
+        "accuracy": 0.52,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "macro_f1": 0.3421,
+        "auroc": null,
+        "threshold": 0.4126,
+        "n": 25,
+        "hallucinated_rate": 0.0,
+        "predicted_hallucinated_rate": 0.48,
+        "confusion_matrix": [
+          [
+            13,
+            12
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "drop": {
+        "accuracy": 0.679,
+        "precision": 0.6269,
+        "recall": 0.8897,
+        "f1": 0.7356,
+        "macro_f1": 0.6636,
+        "auroc": 0.7988,
+        "threshold": 0.4126,
+        "n": 271,
+        "hallucinated_rate": 0.5018,
+        "predicted_hallucinated_rate": 0.7122,
+        "confusion_matrix": [
+          [
+            63,
+            72
+          ],
+          [
+            15,
+            121
+          ]
+        ]
+      },
+      "ms_marco": {
+        "accuracy": 0.6585,
+        "precision": 0.2,
+        "recall": 0.6,
+        "f1": 0.3,
+        "macro_f1": 0.5371,
+        "auroc": 0.7556,
+        "threshold": 0.4126,
+        "n": 41,
+        "hallucinated_rate": 0.122,
+        "predicted_hallucinated_rate": 0.3659,
+        "confusion_matrix": [
+          [
+            24,
+            12
+          ],
+          [
+            2,
+            3
+          ]
+        ]
+      },
+      "msmarco": {
+        "accuracy": 0.6939,
+        "precision": 0.375,
+        "recall": 0.75,
+        "f1": 0.5,
+        "macro_f1": 0.6397,
+        "auroc": 0.7535,
+        "threshold": 0.4126,
+        "n": 98,
+        "hallucinated_rate": 0.2041,
+        "predicted_hallucinated_rate": 0.4082,
+        "confusion_matrix": [
+          [
+            53,
+            25
+          ],
+          [
+            5,
+            15
+          ]
+        ]
+      },
+      "nq": {
+        "accuracy": 0.5956,
+        "precision": 0.3733,
+        "recall": 0.7778,
+        "f1": 0.5045,
+        "macro_f1": 0.5814,
+        "auroc": 0.6732,
+        "threshold": 0.4126,
+        "n": 136,
+        "hallucinated_rate": 0.2647,
+        "predicted_hallucinated_rate": 0.5515,
+        "confusion_matrix": [
+          [
+            53,
+            47
+          ],
+          [
+            8,
+            28
+          ]
+        ]
+      },
+      "trivia": {
+        "accuracy": 0.6216,
+        "precision": 0.4884,
+        "recall": 0.7778,
+        "f1": 0.6,
+        "macro_f1": 0.6205,
+        "auroc": 0.6765,
+        "threshold": 0.4126,
+        "n": 74,
+        "hallucinated_rate": 0.3649,
+        "predicted_hallucinated_rate": 0.5811,
+        "confusion_matrix": [
+          [
+            25,
+            22
+          ],
+          [
+            6,
+            21
+          ]
+        ]
+      }
+    }
+  },
+  "test_at_0.5": {
+    "accuracy": 0.6636,
+    "precision": 0.51,
+    "recall": 0.7946,
+    "f1": 0.6213,
+    "macro_f1": 0.6593,
+    "auroc": 0.7819,
+    "threshold": 0.5,
+    "n": 645,
+    "hallucinated_rate": 0.3473,
+    "predicted_hallucinated_rate": 0.5411,
+    "confusion_matrix": [
+      [
+        250,
+        171
+      ],
+      [
+        46,
+        178
+      ]
+    ]
+  },
+  "minutes": 121.1,
+  "config": {
+    "run_name": "p3_qwen3_triviaplus_llmlabels",
+    "model_name": "Qwen/Qwen3-1.7B",
+    "dataset": "triviaplus",
+    "data_dir": null,
+    "data_file": "data/person3_zainab/triviaplus/triviaplus_dataset.parquet",
+    "subsets": [
+      "finqa",
+      "techqa",
+      "emanual"
+    ],
+    "max_finqa_samples": 2000,
+    "label_column": "response_level_label_binary_ws_llm_aaj",
+    "eval_label_column": "response_level_label_binary",
+    "max_train_samples": null,
+    "max_val_samples": 600,
+    "max_test_samples": null,
+    "max_length": 1536,
+    "max_question_tokens": 256,
+    "max_response_tokens": 512,
+    "load_in_4bit": true,
+    "gradient_checkpointing": true,
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "lora_target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "learning_rate": 0.0002,
+    "batch_size": 1,
+    "eval_batch_size": 2,
+    "gradient_accumulation_steps": 16,
+    "epochs": 2,
+    "warmup_ratio": 0.03,
+    "weight_decay": 0.0,
+    "use_class_weights": true,
+    "fp16": true,
+    "seed": 42,
+    "logging_steps": 10,
+    "output_dir": "outputs/p3_qwen3_triviaplus_llmlabels",
+    "results_dir": "results/person3_zainab"
+  }
+}

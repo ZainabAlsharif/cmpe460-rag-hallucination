@@ -65,6 +65,11 @@ class ResultsSummary:
         ax.set_axisbelow(True)
 
     @staticmethod
+    def is_rank_ablation(run: Dict) -> bool:
+        rank = (run.get("config") or {}).get("lora_r")
+        return bool(rank) and rank != 16
+
+    @staticmethod
     def describe(run: Dict) -> str:
         """Human-readable experiment description, e.g. 'RAGBench → TRIVIA+'."""
         tested = DATASET_NAMES.get(run.get("evaluated_on", run["dataset"]), run.get("evaluated_on"))
@@ -74,6 +79,9 @@ class ResultsSummary:
         text = trained if trained == tested else f"{trained} → {tested}"
         if (run.get("train_label_column") or "").endswith("ws_llm_aaj"):
             text += " (LLM-judge labels)"
+        rank = (run.get("config") or {}).get("lora_r")
+        if rank and rank != 16:  # 16 is the default; mark the rank-ablation runs
+            text += f" (LoRA r={rank})"
         return text
 
     def rows(self) -> List[Dict]:
@@ -184,20 +192,20 @@ class ResultsSummary:
         panels: Dict[str, List[Dict]] = {}
         for run in self.runs:
             csv = self.results_dir / f"{run['run_name']}_predictions.csv"
-            if csv.exists():
+            if csv.exists() and not self.is_rank_ablation(run):  # rank runs are in the tables; they overlap r=16
                 panels.setdefault(run.get("evaluated_on", run["dataset"]), []).append(run)
         if not panels:
             return
         fig, axes = plt.subplots(1, len(panels), figsize=(5.2 * len(panels), 4.6), squeeze=False)
         for ax, (tested, runs) in zip(axes[0], sorted(panels.items())):
             ax.plot([0, 1], [0, 1], linestyle="--", color=OVERFLOW, linewidth=1, label="chance (AUROC 0.5)")
-            for run in runs:
+            for i, run in enumerate(runs):  # colours are assigned per panel so no curve falls back to grey
                 pred = pd.read_csv(self.results_dir / f"{run['run_name']}_predictions.csv")
                 if pred["label"].nunique() < 2:
                     continue
                 fpr, tpr, _ = roc_curve(pred["label"], pred["prob_hallucinated"])
                 auroc = run["test"].get("auroc")
-                ax.plot(fpr, tpr, linewidth=2, color=self.color(run["run_name"]),
+                ax.plot(fpr, tpr, linewidth=2, color=PALETTE[i % len(PALETTE)],
                         label=f"{short_model(run['model_name'])} · {self.describe(run)}  (AUROC {auroc:.3f})")
             ax.set_title(f"Test set: {DATASET_NAMES.get(tested, tested)}", color=INK)
             ax.set_xlabel("false positive rate (supported answers flagged)")

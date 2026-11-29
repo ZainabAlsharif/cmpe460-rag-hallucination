@@ -1,0 +1,244 @@
+{
+  "run_name": "p3_llama_ragbench",
+  "model_name": "meta-llama/Llama-3.2-1B-Instruct",
+  "dataset": "ragbench",
+  "evaluated_on": "ragbench",
+  "train_label_column": "adherence_score",
+  "test_label_column": "adherence_score",
+  "data": {
+    "train": {
+      "rows": 4246,
+      "hallucinated_rate": 0.1792
+    },
+    "validation": {
+      "rows": 600,
+      "hallucinated_rate": 0.125
+    },
+    "test": {
+      "rows": 2740,
+      "hallucinated_rate": 0.1245
+    }
+  },
+  "encoding": {
+    "train": {
+      "examples": 4246,
+      "truncated_context_rate": 0.3224,
+      "mean_tokens": 1121.1
+    },
+    "validation": {
+      "examples": 600,
+      "truncated_context_rate": 0.1883,
+      "mean_tokens": 1109.4
+    },
+    "test": {
+      "examples": 2740,
+      "truncated_context_rate": 0.177,
+      "mean_tokens": 1110.9
+    }
+  },
+  "parameters": {
+    "trainable": 11272192,
+    "total": 760547328,
+    "trainable_pct": 1.4821
+  },
+  "class_weights": [
+    0.6092,
+    2.7898
+  ],
+  "train_loss": 0.6278,
+  "epochs_log": [
+    {
+      "epoch": 1.0,
+      "loss": 0.47438862919807434,
+      "accuracy": 0.8867,
+      "f1": 0.4925,
+      "macro_f1": 0.7144,
+      "auroc": 0.7916,
+      "predicted_hallucinated_rate": 0.0983
+    }
+  ],
+  "threshold": 0.5,
+  "validation": {
+    "accuracy": 0.8867,
+    "precision": 0.5593,
+    "recall": 0.44,
+    "f1": 0.4925,
+    "macro_f1": 0.7144,
+    "auroc": 0.7917,
+    "threshold": 0.5,
+    "n": 600,
+    "hallucinated_rate": 0.125,
+    "predicted_hallucinated_rate": 0.0983,
+    "confusion_matrix": [
+      [
+        499,
+        26
+      ],
+      [
+        42,
+        33
+      ]
+    ]
+  },
+  "test": {
+    "accuracy": 0.8723,
+    "precision": 0.4813,
+    "recall": 0.3402,
+    "f1": 0.3986,
+    "macro_f1": 0.6636,
+    "auroc": 0.7821,
+    "threshold": 0.5,
+    "n": 2740,
+    "hallucinated_rate": 0.1245,
+    "predicted_hallucinated_rate": 0.088,
+    "confusion_matrix": [
+      [
+        2274,
+        125
+      ],
+      [
+        225,
+        116
+      ]
+    ],
+    "per_source": {
+      "emanual": {
+        "accuracy": 0.8864,
+        "precision": 0.3333,
+        "recall": 0.0714,
+        "f1": 0.1176,
+        "macro_f1": 0.5285,
+        "auroc": 0.6447,
+        "threshold": 0.5,
+        "n": 132,
+        "hallucinated_rate": 0.1061,
+        "predicted_hallucinated_rate": 0.0227,
+        "confusion_matrix": [
+          [
+            116,
+            2
+          ],
+          [
+            13,
+            1
+          ]
+        ]
+      },
+      "finqa": {
+        "accuracy": 0.9067,
+        "precision": 0.2188,
+        "recall": 0.0357,
+        "f1": 0.0614,
+        "macro_f1": 0.5062,
+        "auroc": 0.7173,
+        "threshold": 0.5,
+        "n": 2294,
+        "hallucinated_rate": 0.0854,
+        "predicted_hallucinated_rate": 0.0139,
+        "confusion_matrix": [
+          [
+            2073,
+            25
+          ],
+          [
+            189,
+            7
+          ]
+        ]
+      },
+      "techqa": {
+        "accuracy": 0.6146,
+        "precision": 0.5243,
+        "recall": 0.8244,
+        "f1": 0.6409,
+        "macro_f1": 0.6126,
+        "auroc": 0.7557,
+        "threshold": 0.5,
+        "n": 314,
+        "hallucinated_rate": 0.4172,
+        "predicted_hallucinated_rate": 0.6561,
+        "confusion_matrix": [
+          [
+            85,
+            98
+          ],
+          [
+            23,
+            108
+          ]
+        ]
+      }
+    }
+  },
+  "test_at_0.5": {
+    "accuracy": 0.8723,
+    "precision": 0.4813,
+    "recall": 0.3402,
+    "f1": 0.3986,
+    "macro_f1": 0.6636,
+    "auroc": 0.7821,
+    "threshold": 0.5,
+    "n": 2740,
+    "hallucinated_rate": 0.1245,
+    "predicted_hallucinated_rate": 0.088,
+    "confusion_matrix": [
+      [
+        2274,
+        125
+      ],
+      [
+        225,
+        116
+      ]
+    ]
+  },
+  "minutes": 112.4,
+  "config": {
+    "run_name": "p3_llama_ragbench",
+    "model_name": "meta-llama/Llama-3.2-1B-Instruct",
+    "dataset": "ragbench",
+    "data_dir": "data/person3_zainab/ragbench",
+    "data_file": null,
+    "subsets": [
+      "finqa",
+      "techqa",
+      "emanual"
+    ],
+    "max_finqa_samples": 2000,
+    "label_column": "response_level_label_binary",
+    "eval_label_column": "response_level_label_binary",
+    "max_train_samples": null,
+    "max_val_samples": 600,
+    "max_test_samples": null,
+    "max_length": 1536,
+    "max_question_tokens": 256,
+    "max_response_tokens": 512,
+    "load_in_4bit": true,
+    "gradient_checkpointing": true,
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "lora_target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "learning_rate": 0.0002,
+    "batch_size": 1,
+    "eval_batch_size": 2,
+    "gradient_accumulation_steps": 16,
+    "epochs": 1,
+    "warmup_ratio": 0.03,
+    "weight_decay": 0.0,
+    "use_class_weights": true,
+    "fp16": true,
+    "seed": 42,
+    "logging_steps": 10,
+    "output_dir": "outputs/p3_llama_ragbench",
+    "results_dir": "results/person3_zainab"
+  }
+}

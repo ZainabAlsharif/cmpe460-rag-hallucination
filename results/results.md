@@ -17,7 +17,7 @@ Use `src/common/metrics.py → binary_metrics()` so everyone computes the number
 | 2 | Longformer-base-4096 | PsiloQA | | | `configs/person2_abdulrahman/longformer_psiloqa.yaml` | example-level |
 | 3 | Qwen3-1.7B + LoRA | RAGBench | 0.874 | 0.535 | `configs/person3_zainab/qwen3_ragbench.yaml` | macro-F1 0.731, AUROC 0.886, threshold 0.47 (tuned on validation), 2740 test examples (finqa/techqa/emanual) |
 | 3 | Qwen3-1.7B + LoRA | TRIVIA+ | 0.766 | 0.662 | `configs/person3_zainab/qwen3_triviaplus.yaml` | macro-F1 0.742, AUROC 0.827, threshold 0.62 (tuned on validation), 645 test examples |
-| 3 | Llama-3.2-1B + LoRA | RAGBench | | | `configs/person3_zainab/llama_ragbench.yaml` | |
+| 3 | Llama-3.2-1B + LoRA | RAGBench | 0.872 | 0.399 | `configs/person3_zainab/llama_ragbench.yaml` | macro-F1 0.664, AUROC 0.782, threshold 0.50 (tuned on validation), 2740 test examples |
 | 3 | Llama-3.2-1B + LoRA | TRIVIA+ | 0.726 | 0.633 | `configs/person3_zainab/llama_triviaplus.yaml` | macro-F1 0.707, AUROC 0.778, threshold 0.49 (tuned on validation), 645 test examples |
 
 ## Person 2 (Abdulrahman) — span-level scores
@@ -38,6 +38,6 @@ Use `src/common/metrics.py → binary_metrics()` so everyone computes the number
 | 1 | Wrong context and cross-dataset tests | see `results/person1_riahana/summary.md` (mean ± std) and `analysis.md` (significance, error analysis) |
 | 2 | Context truncated to 512 tokens | |
 | 3 | Train RAGBench (GPT-4 labels) → test TRIVIA+ (human labels), no further training | Qwen3: acc 0.643, F1 0.281, macro-F1 0.522, AUROC 0.650 (vs. 0.742 macro-F1 / 0.827 AUROC when trained on TRIVIA+ itself) |
-| 3 | Qwen3 on TRIVIA+: trained on LLM-judge labels vs. human labels (`qwen3_triviaplus_llmlabels.yaml`) | |
+| 3 | Qwen3 on TRIVIA+: trained on LLM-judge labels vs. human labels (`qwen3_triviaplus_llmlabels.yaml`) | LLM-judge labels: acc 0.650, F1 0.625, macro-F1 0.648, AUROC 0.782 vs. human labels: acc 0.766, F1 0.662, macro-F1 0.742, AUROC 0.827 (both tested on human labels) |
 | 3 | Zero-shot baselines (no fine-tuning): Qwen3 / Llama on RAGBench and TRIVIA+ | Qwen3: TRIVIA+ acc 0.640, F1 0.025, macro-F1 0.402, AUROC 0.540; RAGBench acc 0.875, F1 0.006, macro-F1 0.470, AUROC 0.671 (almost always answers "supported"). Llama: TRIVIA+ acc 0.633, F1 0.138, macro-F1 0.452, AUROC 0.610; RAGBench acc 0.864, F1 0.074, macro-F1 0.500, AUROC 0.588 |
-| 3 | (optional) LoRA rank 8 vs 32 | |
+| 3 | LoRA rank 8 / 16 / 32 (Qwen3 on TRIVIA+, alpha = 2·rank) | r=8: macro-F1 0.689, AUROC 0.823; r=16: macro-F1 0.742, AUROC 0.827; r=32: macro-F1 0.747, AUROC 0.827 |
