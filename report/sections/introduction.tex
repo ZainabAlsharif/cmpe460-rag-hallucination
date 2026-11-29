@@ -1,0 +1,98 @@
+% Shared Introduction. Included from main.tex with \input{sections/introduction}.
+% Citations use the keys in references.bib.
+
+\section*{Introduction}
+\addcontentsline{toc}{section}{\textsc{Introduction}}
+
+Large language models (LLMs) write fluent answers, but they also make statements that are untrue or not
+supported by any source. This behaviour is referred to as hallucination \cite{ji2023survey, huang2025survey}.
+Retrieval-augmented generation (RAG) is the fix most products use today. Before the model answers, a retriever
+searches a document collection and puts the most relevant passages in the prompt, so the model can produce
+responses based on evidence rather than relying on memory alone \cite{lewis2020rag}. Retrieval does decrease
+hallucination; Shuster et al.\ measured the decrease in knowledge-grounded dialogue \cite{shuster2021retrieval}.
+It doesn't solve the issue, though. Magesh et al.\ tested three commercial RAG-based legal research tools whose
+vendors claimed they avoid or prevent hallucinations. Lexis+ AI, Westlaw AI-Assisted Research and Ask Practical
+Law AI still hallucinated on 17\% to 33\% of the benchmark queries \cite{magesh2025legal}. A lawyer who takes such
+an answer at face value can end up citing a case that says something else, or one that does not exist at all.
+
+The retrieved context gives a practical definition of the problem: a RAG response is hallucinated if it contains
+a claim that the context does not support. Research on summarisation separates two kinds
+\cite{maynez2020faithfulness}. An intrinsic hallucination conflicts with the source. An extrinsic hallucination
+adds information that the source cannot confirm, even when that information is true. Assume a car manual says
+the battery warranty lasts 8 years. An answer that says 10 years contradicts the manual. An answer that says
+8 years and adds that any dealer will replace the battery free of charge makes a claim the manual never makes.
+A detector should flag both, because the user cannot match either claim with the retrieved document. RAGTruth
+uses the same split under the names \emph{conflict} and \emph{baseless information} \cite{niu2024ragtruth}.
+
+We treat hallucination detection as a supervised classification problem. The retrieved context, the user's
+question and the generated response make up the input. The output is a label at one of two levels. A
+response-level detector makes one binary decision about the entire response. A span-level detector labels each
+token of the answer, so it can point to the specific words that lack support. In a deployed system, the detector
+runs after the generator and before the user sees the answer. When it fires, the system can regenerate the
+answer, display a warning or pass the question to a person. Since it checks every response, the detector has to
+be accurate and inexpensive at the same time.
+
+\subsection*{Related Work}
+
+Early benchmarks created hallucinated examples on purpose. HaluEval holds 35,000 examples, 30,000 of them from
+question answering, knowledge-grounded dialogue and summarisation, where ChatGPT wrote the hallucinated answers
+through a sampling-then-filtering process \cite{li2023halueval}. Dziri et al.\ had found hallucinations in more
+than 60\% of the turns of popular dialogue datasets. For FaithDial, they asked annotators to edit the hallucinated
+responses in Wizard of Wikipedia until each one was faithful to its knowledge snippet \cite{dziri2022faithdial}.
+Niu et al.\ argue that artificial hallucinations like these can differ a lot from the ones LLMs produce on their
+own. Their RAGTruth corpus contains close to 18,000 responses that six LLMs generated under RAG, with human labels
+down to the word level for question answering, data-to-text writing and news summarisation \cite{niu2024ragtruth}.
+PsiloQA extends span-level labels to 14 languages and keeps the cost low by letting GPT-4o mark the hallucinated
+spans \cite{rykov2025psiloqa}. RAGBench collects about 100,000 RAG examples from five industry domains, including
+finance, law and customer support, and labels them with GPT-4 \cite{friel2024ragbench}. TRIVIA+ takes the
+opposite route: up to six people annotated each sample, its contexts are the longest of any published benchmark,
+and the authors release extra sets of noisy labels for testing detectors under imperfect supervision
+\cite{chen2026trivia}.
+
+The first detectors needed no training. SelfCheckGPT samples several answers to the same prompt and reads
+disagreement between them as a sign of hallucination \cite{manakul2023selfcheckgpt}. RAGAS prompts a strong LLM to
+split the answer into statements and check each one against the context \cite{es2024ragas}. Both methods call a
+large model at least once per checked answer, which adds cost and delay to every response.
+
+Fine-tuned encoders are the cheaper option. Luna is a DeBERTa-large encoder with 440M parameters trained on RAG
+data from several industries. It beat GPT-3.5 and commercial evaluation tools while cutting cost by 97\% and
+latency by 91\% \cite{belyi2025luna}. The RAGBench authors came to a similar conclusion: on their data, LLM judges
+struggled to match a fine-tuned RoBERTa model \cite{friel2024ragbench}. The weak point of encoders such as RoBERTa
+is length. They read at most 512 tokens, so long retrieved documents get cut off. LettuceDetect avoids this with
+ModernBERT, which reads up to 8,192 tokens, and it tags hallucinated tokens directly. Its large model reached
+79.22\% example-level F1 on RAGTruth, better than every earlier encoder-based detector, while being about 30 times
+smaller than the best LLM-based ones \cite{kovacs2025lettucedetect}.
+
+The third family fine-tunes an LLM to act as the judge. Niu et al.\ fine-tuned Llama-2-13B on RAGTruth and
+reached detection quality close to prompt-based methods that use GPT-4 \cite{niu2024ragtruth}. Lynx, a fine-tuned
+Llama-3-70B-Instruct, outperformed GPT-4o and Claude-3-Sonnet on the 15,000-example HaluBench \cite{ravi2024lynx}.
+A 70B model, though, needs several data-centre GPUs. Parameter-efficient fine-tuning makes much smaller judges
+practical. LoRA freezes the pretrained weights and trains small low-rank update matrices \cite{hu2022lora}, and
+QLoRA applies the same idea to a model stored in 4-bit precision \cite{dettmers2023qlora}. It is still unclear
+whether a judge with one or two billion parameters can match an encoder. TRIVIA+ adds two observations: a plain
+prompted LLM judge was already a strong baseline, and noisy training labels lowered detection quality
+\cite{chen2026trivia}.
+
+\subsection*{This Study}
+
+Our group chose classification as the deep learning task and hallucination detection for RAG as the application.
+Each member followed one of the three directions above with two datasets and two models, giving twelve training
+runs in total. Every run used free T4 GPUs on Kaggle or Colab, so each model and its training setup had to fit in
+16\,GB of memory.
+
+Raihana Grine trains RoBERTa-base and DeBERTa-v3-base as response-level classifiers on HaluEval-QA and FaithDial.
+Her question is whether a short-context encoder learns to compare the answer with the context, or whether it picks
+up shortcuts from the way the hallucinated answers were written.
+
+Abdulrahman Alsharif trains ModernBERT-base and Longformer-base-4096 as token taggers on RAGTruth and the English
+part of PsiloQA. Both models read up to 4,096 tokens in his setup, so he can measure how much a detector loses when
+the context is cut to 512 tokens.
+
+Zainab Alsharif fine-tunes Qwen3-1.7B and Llama-3.2-1B-Instruct as LLM judges on RAGBench and TRIVIA+, using
+LoRA on 4-bit models. She also tests whether a judge trained on GPT-4 labels still works on human labels without
+any retraining.
+
+For every run we report accuracy and the F1 score of the hallucinated class. Accuracy alone can mislead on this
+task. Only 12.4\% of the responses in our RAGBench test split are hallucinated, so a detector that always answers
+``supported'' would score 87.6\% accuracy without catching a single hallucination. The rest of the report has one
+chapter per member, each with its own methodology, experiments, discussion and conclusion.

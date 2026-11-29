@@ -70,9 +70,7 @@
 %% SECTIONS
 %%  The report starts here
 %
-\section*{Introduction}
-\addcontentsline{toc}{section}{\textsc{Introduction}}
-\textit{... Introduction and related works of the selected tasks...}
+\input{sections/introduction}
 \newpage
 
 \chapter{Student \#1 Name Surname}
@@ -118,16 +116,8 @@
 \addcontentsline{toc}{section}{References}
 
 %
-%% USING .bib FILE
+%% USING .bib FILE (references.bib)
 %
-% \bibliography{sample}
-
-%
-%% CREATING OWN BIBLIOGRAPHY
-%
-\begin{thebibliography}{100}
-\bibitem{turing2009}{Turing, Alan M. "Computing machinery and intelligence." Parsing the Turing Test. Springer, Dordrecht, 2009. 23-65.}
-\bibitem{einstein1905} Albert Einstein. \textit{Zur Elektrodynamik bewegter K{\"o}rper}. (German) [\textit{On the electrodynamics of moving bodies}]. Annalen der Physik, 322(10):891–921, 1905.
-\end{thebibliography}
+\bibliography{references}
 
 \end{document}
