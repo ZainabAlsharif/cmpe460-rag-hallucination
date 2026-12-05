@@ -320,6 +320,53 @@ all three ranks land within 0.016 macro-F1 of each other, and their AUROC values
     \label{tab:p3-rank}
 \end{table}
 
+\paragraph{Comparison with published results.} Both of my datasets come with published detector scores, so I can
+place my judges next to them. Table~\ref{tab:p3-related} uses AUROC as the main measure, because it does not depend
+on a threshold and both papers report it.
+
+On RAGBench, Friel et al.\ report AUROC for each subset \cite{friel2024ragbench}. Their best detector is a fine-tuned
+DeBERTa-v3-Large with about 400M parameters. It scored 0.81 on \texttt{finqa}, 0.86 on \texttt{techqa} and 0.76 on
+\texttt{emanual}. Their prompted judges stayed close to chance: a GPT-3.5 judge reached 0.57, 0.51 and 0.54 on the
+same three subsets. My Qwen3 judge scored 0.877, 0.784 and 0.801, so it beat their DeBERTa on \texttt{finqa} and
+\texttt{emanual} and lost on \texttt{techqa}. My Llama judge (0.717, 0.756 and 0.645) beat every prompted judge in
+their paper but not the DeBERTa. Both setups use the same test splits. Their DeBERTa, though, was trained on all
+twelve RAGBench subsets and on the full \texttt{finqa} training set of about 12,500 answers, while I capped
+\texttt{finqa} at 2,000.
+
+On TRIVIA+, Chen et al.\ tested six detectors \cite{chen2026trivia}. The closest one to my method is their supervised
+fine-tuning baseline: Mistral-7B-Instruct with LoRA at rank 16, which reached an AUROC of 0.777, an F1 of 0.663 and an
+accuracy of 0.727. Their zero-shot LLM judge, Claude-Sonnet-3.5, reached 0.766, 0.694 and 0.749. Their best AUROC,
+0.795, came from SelfCheckGPT run with Claude. My Qwen3 judge reached an AUROC of 0.827 and an accuracy of 0.766, the
+highest values on this benchmark. My Llama judge, at 1B parameters, matched their 7B Mistral on AUROC (0.778 against
+0.777). On F1 the Claude judge stays ahead of mine (0.694 against 0.662). That comparison favours them, however: Chen
+et al.\ chose their thresholds to maximise F1 on the test set, while I chose mine on the validation set and applied
+it to the test set unchanged. I could not confirm from the paper that every score uses the same 645-answer test split
+as mine, so I treat this comparison as close but not exact.
+
+\begin{table}[!htbp]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{l r c c c}
+        \textbf{Detector} & \textbf{Params} & \textbf{AUROC} & \textbf{F1} & \textbf{Acc.} \\ \hline
+        \multicolumn{5}{l}{\emph{RAGBench, AUROC per subset: \texttt{finqa} / \texttt{techqa} / \texttt{emanual}}} \\
+        Qwen + LoRA (mine) & 1.7B & \textbf{0.877} / 0.784 / \textbf{0.801} & & \\
+        Llama + LoRA (mine) & 1.2B & 0.717 / 0.756 / 0.645 & & \\
+        DeBERTa-v3-Large \cite{friel2024ragbench} & 0.4B & 0.81 / \textbf{0.86} / 0.76 & & \\
+        GPT-3.5 judge \cite{friel2024ragbench} & n/a & 0.57 / 0.51 / 0.54 & & \\ \hline
+        \multicolumn{5}{l}{\emph{TRIVIA+}} \\
+        Qwen + LoRA (mine) & 1.7B & \textbf{0.827} & 0.662 & \textbf{0.766} \\
+        Llama + LoRA (mine) & 1.2B & 0.778 & 0.633 & 0.726 \\
+        Mistral-7B + LoRA \cite{chen2026trivia} & 7B & 0.777 & 0.663 & 0.727 \\
+        Claude-3.5 judge \cite{chen2026trivia} & n/a & 0.766 & \textbf{0.694} & 0.749 \\
+        SelfCheckGPT \cite{chen2026trivia} & n/a & 0.795 & 0.675 & 0.757 \\
+    \end{tabular}
+    \caption{My judges next to the published detectors on the same datasets. Qwen is Qwen3-1.7B and Llama is
+    Llama-3.2-1B-Instruct; the Claude judge is Claude-Sonnet-3.5, and SelfCheckGPT also ran on Claude. The RAGBench paper reports AUROC only. The TRIVIA+ paper tuned its
+    thresholds on the test set, which raises its F1 and accuracy. AUROC does not depend on the threshold.}
+    \label{tab:p3-related}
+\end{table}
+
 \clearpage
 \section{Discussion}
 
@@ -333,6 +380,20 @@ One caveat: I gave the zero-shot models the same plain prompt I used for trainin
 template might help the zero-shot judges a little. TRIVIA+'s authors found that a prompted LLM judge is a strong
 baseline \cite{chen2026trivia}, but they used much larger models than mine. At 1B to 2B parameters, prompting alone
 was not enough in my runs.
+
+\paragraph{Model size.} The comparison in Table~\ref{tab:p3-related} is the most useful result for anyone who has to
+run a judge in practice. After fine-tuning, a 1.7B model ranked hallucinated answers better than a prompted
+Claude-Sonnet-3.5 and a LoRA-tuned Mistral-7B on TRIVIA+, and better than a 400M DeBERTa on two of three RAGBench
+subsets. The prompted judges in both papers did worse than every fine-tuned model, large or small. So the training
+data mattered more than the model size: a small model that has seen a few thousand labelled examples from the target
+dataset beats a much larger model that has seen none. A 1.7B judge in 4-bit precision fits on one free T4 GPU, while
+the 70B Lynx needs several data-centre GPUs \cite{ravi2024lynx}. I should not overstate the result, though. I trained
+each setting once, my TRIVIA+ AUROC lead over SelfCheckGPT is 0.032, and the two papers used different training sets
+and thresholds. The safe claim is that small fine-tuned judges are competitive with the published detectors on these
+two datasets, not that they are better in general. The one place my Qwen3 judge clearly lost is \texttt{techqa}
+(0.784 against 0.86 for DeBERTa). I cannot say why from my runs. One possible reason is the training data: their
+DeBERTa saw all twelve RAGBench subsets, and I trained on three, with \texttt{finqa} making up almost half of my
+training set.
 
 \paragraph{Backbone.} Qwen3 beat Llama on every comparable run, and most clearly on \texttt{finqa}. Both models have
 the same hidden size, so the main structural differences are depth (28 layers against 16), the extra parameters, and
@@ -371,7 +432,10 @@ financial reports and support manuals, judged by GPT-4. On TRIVIA+, with differe
 AUROC fell from 0.886 to 0.650. The LLM-judge labels taught the model to flag too much, because those labels already
 call half of the training answers hallucinated while people call only a third of them hallucinated. In both cases
 the model learned its teacher's habits. This matches the TRIVIA+ finding that noisy labels hurt detection
-\cite{chen2026trivia}. In practice it means that a team using a small judge should fine-tune it on a few thousand
+\cite{chen2026trivia}. Their fine-tuned Mistral-7B dropped from an F1 of 0.663 to 0.643 and from an accuracy of 0.727
+to 0.701 when trained on the same LLM-judge labels. My Qwen3 judge dropped further, from 0.662 to 0.625 in F1 and from
+0.766 to 0.650 in accuracy. A smaller model may copy its teacher's errors more closely, but with one seed per run I
+cannot separate that from noise. In practice it means that a team using a small judge should fine-tune it on a few thousand
 examples from its own domain, labelled by people, and should not expect a judge trained elsewhere to carry over.
 
 \paragraph{Limitations.} Each setting was trained once, with one seed, so I would not trust differences of one or two
