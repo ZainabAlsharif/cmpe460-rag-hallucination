@@ -7,7 +7,7 @@ Usage (from the repository root, after the runs have finished)::
 Reads ``results/person3_zainab/*.json`` and writes
 
 * ``results/person3_zainab/summary.md``          markdown table (paste into results/results.md)
-* ``report/tables/person3_results.tex``          LaTeX table for the report
+* ``results/person3_zainab/person3_results.tex`` LaTeX table (copy it into report/main.tex)
 * ``report/figures/person3/f1_by_run.png``       bar chart of test F1 / macro-F1
 * ``report/figures/person3/confusion_matrices.png``
 * ``report/figures/person3/f1_per_source.png``   F1 per domain / source dataset
@@ -244,7 +244,7 @@ class ResultsSummary:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Summarise Person 3 results into tables and figures.")
     parser.add_argument("--results-dir", default="results/person3_zainab")
-    parser.add_argument("--table-dir", default="report/tables")
+    parser.add_argument("--table-dir", default="results/person3_zainab")
     parser.add_argument("--figure-dir", default="report/figures/person3")
     args = parser.parse_args()
     ResultsSummary(Path(args.results_dir)).write_all(Path(args.table_dir), Path(args.figure_dir))

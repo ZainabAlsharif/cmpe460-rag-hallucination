@@ -19,7 +19,7 @@ from .datasets import load_examples  # noqa: E402
 
 RESULTS = Path("results/person1_riahana")
 FIGURES = Path("report/figures/person1")
-TABLE = Path("report/tables/person1_results.tex")
+TABLE = Path("results/person1_riahana/person1_results.tex")  # copy into report/main.tex
 
 DATASETS = {"halueval_qa": ("halueval", "HaluEval-QA"), "faithdial": ("faithdial", "FaithDial")}
 MODELS = {"roberta": ("RoBERTa-base", "#2a78d6"), "deberta": ("DeBERTa-v3-base", "#eb6834")}

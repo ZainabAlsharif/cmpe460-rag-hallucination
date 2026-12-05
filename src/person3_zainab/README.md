@@ -75,8 +75,8 @@ python -m src.person3_zainab.train --config configs/person3_zainab/qwen3_triviap
 ```bash
 python -m src.person3_zainab.summarize
 ```
-Writes `results/person3_zainab/summary.md`, `report/tables/person3_results.tex` (`\input{tables/person3_results}`
-in the report) and four figures in `report/figures/person3/`: F1 per run, confusion matrices, F1 per
+Writes `results/person3_zainab/summary.md`, `results/person3_zainab/person3_results.tex` (the LaTeX table;
+copy it into Chapter 3 of `report/main.tex` if the numbers change) and four figures in `report/figures/person3/`: F1 per run, confusion matrices, F1 per
 source/domain and ROC curves (one panel per test set). Commit `results/` and `report/` afterwards.
 
 The **architecture diagram** for the Methodology section is already in the repo
