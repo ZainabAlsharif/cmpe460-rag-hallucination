@@ -20,6 +20,7 @@ from matplotlib.patches import FancyArrowPatch, FancyBboxPatch  # noqa: E402
 # Colours (reference data-viz palette, light mode) and text inks.
 INK = "#0b0b0b"
 INK_2 = "#52514e"
+FONT_SCALE = 1.2  # larger labels so the diagram stays readable at page width
 FROZEN_FILL, FROZEN_EDGE = "#ecebe8", "#8d8c87"  # frozen parts: neutral grey
 TRAIN_FILL, TRAIN_EDGE = "#fbe1d6", "#eb6834"  # trained parts: palette slot 2 (orange)
 DATA_FILL, DATA_EDGE = "#dceafa", "#2a78d6"  # data / inputs / outputs: palette slot 1 (blue)
@@ -41,7 +42,7 @@ class ArchitectureDiagram:
                                          facecolor=fill, edgecolor=edge, linewidth=lw, linestyle=ls))
         if text:
             tx = x + w / 2 if align == "center" else x + 0.12
-            self.ax.text(tx, y + h / 2, text, ha=align, va="center", fontsize=size, color=color,
+            self.ax.text(tx, y + h / 2, text, ha=align, va="center", fontsize=size * FONT_SCALE, color=color,
                          weight=weight, linespacing=1.35)
 
     def arrow(self, x0, y0, x1, y1, color=INK_2, text=None, text_dy=0.14, text_dx=0.0):
@@ -50,10 +51,10 @@ class ArchitectureDiagram:
         if text:
             self.ax.text((x0 + x1) / 2 + text_dx, (y0 + y1) / 2 + text_dy, text,
                          ha="left" if text_dx else "center", va="center" if text_dx else "bottom",
-                         fontsize=7.5, color=INK_2)
+                         fontsize=7.5 * FONT_SCALE, color=INK_2)
 
     def label(self, x, y, text, size=8, color=INK_2, ha="center", weight="normal", style="normal"):
-        self.ax.text(x, y, text, ha=ha, va="center", fontsize=size, color=color, weight=weight, style=style)
+        self.ax.text(x, y, text, ha=ha, va="center", fontsize=size * FONT_SCALE, color=color, weight=weight, style=style)
 
     # ------------------------------------------------------------------ parts
     def draw_prompt(self):
@@ -116,9 +117,9 @@ class ArchitectureDiagram:
     def draw_lora_and_legend(self):
         y = 0.18
         self.box(3.05, y, 4.0, 0.72, "", fill="#fffaf7", edge=TRAIN_EDGE, lw=1.0)
-        self.ax.text(3.17, y + 0.48, "LoRA on every projection W:", fontsize=8, color=INK, weight="bold", va="center")
-        self.ax.text(3.17, y + 0.2, "h = W x + (α / r) · B A x,   W frozen;  A (r × d), B (d × r) trained,  r = 16",
-                     fontsize=7.8, color=INK, va="center")
+        self.ax.text(3.17, y + 0.48, "LoRA on every projection W:", fontsize=8 * FONT_SCALE, color=INK, weight="bold", va="center")
+        self.ax.text(3.17, y + 0.2, "h = W x + (α / r) · B A x;   W frozen,  A and B trained,  r = 16",
+                     fontsize=7.8 * FONT_SCALE, color=INK, va="center")
         lx = 7.55
         for i, (fill, edge, text) in enumerate([(FROZEN_FILL, FROZEN_EDGE, "frozen (not trained)"),
                                                 (TRAIN_FILL, TRAIN_EDGE, "trained (< 2% of parameters)"),

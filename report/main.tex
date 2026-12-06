@@ -9,6 +9,7 @@
 \usepackage{lipsum}
 \usepackage{graphicx}
 \usepackage{placeins}
+\usepackage{rotating}
 %
 %% MACROS
 %%  If any macro needed, define it here
@@ -221,7 +222,15 @@ compare the answer with the context, or has it found shortcuts in the way the ha
 To answer this I fine-tuned two encoders, RoBERTa-base and DeBERTa-v3-base, on two datasets, HaluEval-QA and
 FaithDial. Then I tested them in settings where real grounding and shortcuts should give different results: without
 the context, with the wrong context, and on the other dataset. I also trained two tiny baselines that only see
-surface features, to see how far the data can be solved without reading anything.
+surface features, to see how far the data can be solved without reading anything. Figure~\ref{fig:p1-architecture} shows the whole pipeline.
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=\linewidth]{figures/person1/architecture.pdf}
+    \caption{The response-level classifier. The context and the response go into the encoder as one pair; a new
+    head on the final [CLS] vector gives the probability that the response is hallucinated.}
+    \label{fig:p1-architecture}
+\end{figure}
 
 \subsection{Datasets}
 
@@ -372,9 +381,9 @@ FaithDial & Baseline: overlap & Surface features only & 0.561 & 0.561 & 0.561 & 
 \label{tab:p1-results}
 \end{table}
 
-\begin{figure}[!htbp]
+\begin{figure}[!ht]
     \centering
-    \includegraphics[width=.75\linewidth]{figures/person1/confusion_matrices.png}
+    \includegraphics[width=.55\linewidth]{figures/person1/confusion_matrices.png}
     \caption{Confusion matrices of the full-input models on the test sets (seed 42).}
     \label{fig:p1-confusion}
 \end{figure}
@@ -390,9 +399,9 @@ $+0.97$), but the McNemar test is only clearly significant for one of the three 
 points on FaithDial. These gains are small, but they are real: the bootstrap intervals are far from zero and the
 McNemar p-values are below $10^{-10}$ for every seed.
 
-\begin{figure}[!htbp]
+\begin{figure}[!ht]
     \centering
-    \includegraphics[width=\linewidth]{figures/person1/accuracy_by_setting.png}
+    \includegraphics[width=.72\linewidth]{figures/person1/accuracy_by_setting.png}
     \caption{Test accuracy of both encoders in every setting, with the surface baselines. Error bars show the
     standard deviation over three training seeds.}
     \label{fig:p1-accuracy}
@@ -405,9 +414,9 @@ same baselines barely beat a coin flip (0.534 and 0.561), so FaithDial is not so
 that length is not the whole story on HaluEval-QA, I also looked at answers of 4 to 6 words only (626 test examples).
 There the length baseline drops to 81.3\%, while the full-input models stay at about 98.9\%.
 
-\begin{figure}[!htbp]
+\begin{figure}[!ht]
     \centering
-    \includegraphics[width=\linewidth]{figures/person1/response_lengths.png}
+    \includegraphics[width=.9\linewidth]{figures/person1/response_lengths.png}
     \caption{Response length of grounded and hallucinated test examples.}
     \label{fig:p1-lengths}
 \end{figure}
@@ -1396,13 +1405,13 @@ Large judges like Lynx already do this kind of job well, with 70B parameters \ci
 a model with one-two billion parameter size would fare in being tasked with being a decent judge. So I worked with
 Qwen3-1.7B and Llama-3.2-1B-Instruct and trained them both with the same kind of data. Below is the overview of what I have done (Figure~\ref{fig:p3-architecture}). The remaining section walks you through it.
 
-\begin{figure}[!htbp]
+\begin{sidewaysfigure}
     \centering
-    \includegraphics[width=\linewidth]{figures/person3/architecture.png}
+    \includegraphics[width=\textheight]{figures/person3/architecture.pdf}
     \caption{The LLM judge. The prompt goes through a frozen 4-bit decoder with LoRA adapters. The scores of
     the tokens `` Yes'' and `` No'' at the last position give the probability that the answer is hallucinated.}
     \label{fig:p3-architecture}
-\end{figure}
+\end{sidewaysfigure}
 
 \subsection{Input prompt}
 
