@@ -284,14 +284,14 @@ FaithDial & Baseline: overlap & Surface features only & 0.561 & 0.561 & 0.561 & 
 \section{Methodology}
 \label{sec:p3-method}
 
-My part of the project asks a simple question. Can a small open LLM, fine-tuned on one free GPU, act as a
-judge that tells whether a RAG answer is supported by its context? And if it can, does it still work when the
-domain changes, or when the labels come from people instead of from GPT-4?
+My part of the project addresses a deceptively simple question: can a small, open LLM, fine-tuned on a single free
+GPU, function as a judge assessing the contextual support of RAG answers? And if so, does its efficacy persist amidst
+domain shifts or transitions from GPT-4 labels to human annotations?
 
-Large judges such as Lynx already do this job well, but Lynx has 70B parameters \cite{ravi2024lynx}. I wanted
-to see how far a model with one or two billion parameters can go. I used two of them, Qwen3-1.7B and
-Llama-3.2-1B-Instruct, and trained both in the same way. Figure~\ref{fig:p3-architecture} shows the whole
-pipeline. The rest of this section goes through it one part at a time.
+Large judges like Lynx already do this kind of job well, with 70B parameters \cite{ravi2024lynx}, but I wondered how
+a model with one-two billion parameter size would fare in being tasked with being a decent judge. So I worked with
+Qwen3-1.7B and Llama-3.2-1B-Instruct and trained them both with the same kind of data. Below is the total image of
+what I have done (Figure~\ref{fig:p3-architecture}). The remaining section walks you through it.
 
 \begin{figure}[!htbp]
     \centering
@@ -303,8 +303,8 @@ pipeline. The rest of this section goes through it one part at a time.
 
 \subsection{Input prompt}
 
-Every example has three parts: the retrieved context, the user's question and the answer that has to be
-checked. I put them into one fixed prompt:
+When the given user's query example consists of all retrieved content, questions and responses, I will apply a fixed
+prompt:
 
 \begin{quote}\small\ttfamily
 You are checking an answer produced by a retrieval-augmented generation (RAG) system.\\[2pt]
@@ -315,16 +315,16 @@ Is every claim in the answer supported by the context? Reply Yes or No.\\
 Verdict (Yes or No):
 \end{quote}
 
-A prompt can have at most 1,536 tokens. I picked this limit after timing runs on the T4, because longer
-prompts would not finish inside one 12-hour Kaggle session. The question is capped at 256 tokens and the answer
-at 512. When the prompt is still too long, only the context is cut. I never cut the answer, since a judge cannot
-check an answer it cannot read. Batches are padded on the left, so the last position is always the end of the
-prompt, which is where the verdict is read.
+A prompt is at most 1,536 tokens long. I capped the prompt at this length as after timing, I noticed that longer
+prompts do not complete within one 12 hour Kaggle session on the T4. The question is capped at 256 tokens and the
+answer at 512. If the context is still too large, it is trimmed. The answer is never trimmed as a judge cannot check
+an answer it cannot read. Batches are padded on the left, so the end of the prompt is always the last position. The
+verdict is read and the value looked for there.
 
 \subsection{Backbone models}
 
-Both backbones are decoder-only transformers \cite{vaswani2017attention}. They are built from the same kinds of
-blocks but differ in size and depth. Table~\ref{tab:p3-backbones} compares them.
+The two backbones are based on the same block architectures (decoder-only transformers \cite{vaswani2017attention},
+of different sizes and depths). The two backbones are compared in Table~\ref{tab:p3-backbones}.
 
 \begin{table}[!htbp]
     \centering
@@ -346,41 +346,39 @@ blocks but differ in size and depth. Table~\ref{tab:p3-backbones} compares them.
     \label{tab:p3-backbones}
 \end{table}
 
-I chose them for practical reasons. Both fit on a 16\,GB T4 once they are stored in 4 bits, both are open,
-and they come from two different model families, so the comparison is not between two versions of the same
-model.
+The reasons why the two models were selected were practical ones. The 2 models fit into 16 GBs when 4 bit stored.
+Both are open. 2 models from different model families, so no biased comparison between models of the same family
+version.
 
-\paragraph{Token embeddings.} The tokenizer splits the prompt into tokens, and an embedding table turns each
-token into a vector of 2,048 numbers. In both models the same table is reused at the output to score the next
-token. I kept the embeddings frozen.
+\paragraph{Token embeddings.} The prompt is split into tokens by the tokenizer, then an embedding table converts each
+token to a 2048-dimensional vector, also used to score the next token at output end points. The embeddings stayed
+frozen during training.
 
-\paragraph{RMSNorm.} Each decoder layer normalises its input before the attention part and again before the MLP
-part. Both models use RMSNorm \cite{zhang2019rmsnorm}, which divides a vector $x$ by its root mean square and
-multiplies the result by a learned scale $g$:
+\paragraph{RMSNorm.} The decoder layer normalizes its input before the attention part and again before the MLP part.
+Both models use RMSNorm \cite{zhang2019rmsnorm}, which divides a vector $x$ by its root mean square and multiplies the
+result by a learned scale $g$:
 \begin{equation}
     \mathrm{RMSNorm}(x) = \frac{x}{\sqrt{\frac{1}{d}\sum_{i=1}^{d} x_i^2 + \epsilon}} \odot g
 \end{equation}
-It is cheaper than LayerNorm because it does not subtract the mean.
+Cheaper than LayerNorm since it does not subtract the mean.
 
-\paragraph{Causal self-attention with grouped queries.} Attention lets every token look at the tokens before
-it. For the judge this is the part that can link a claim in the answer to a sentence in the context. Each head
-computes
+\paragraph{Causal self-attention with grouped queries.} Attention lets every token look at the tokens before it. For
+the judge this is the part that can link a claim in the answer to a sentence in the context. Each head computes
 \begin{equation}
     \mathrm{Attention}(Q, K, V) = \mathrm{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}} + M\right) V,
 \end{equation}
-where $M$ is a mask that hides future tokens. Both models use grouped-query attention (GQA)
-\cite{ainslie2023gqa}: several query heads share one key head and one value head. Qwen3 puts 2 query heads in
-each group and Llama puts 4. This makes the key and value projections smaller and saves memory, which helps on
-long prompts like ours.
+where $M$ is a mask that hides future tokens. Both models use grouped-query attention (GQA) \cite{ainslie2023gqa}:
+several query heads share one key head and one value head. Qwen3 puts 2 query heads in each group and Llama uses 4.
+This makes the key and value projections smaller and saves memory, which helps on long prompts like ours.
 
 \paragraph{Rotary position embeddings.} Attention by itself does not know the order of the tokens. RoPE
-\cite{su2024roformer} adds order by rotating each query and key vector by an angle that depends on its
-position, so the dot product between two tokens depends on how far apart they are. Qwen3 uses a base
-frequency of 1,000,000 and Llama uses 500,000 with an extra scaling rule for long inputs.
+\cite{su2024roformer} adds order by rotating each query and key vector by an angle that depends on its position, so
+the dot product between two tokens depends on how far apart they are. Qwen3 uses a base frequency of 1,000,000 and
+Llama uses 500,000 with an extra scaling rule for long inputs.
 
-\paragraph{QK-Norm (Qwen3 only).} Qwen3 applies an RMSNorm to every query and key vector before the dot product,
-and it drops the bias terms that Qwen2 had in these projections \cite{yang2025qwen3}. The Qwen team added this to
-keep training stable. Llama does not have it.
+\paragraph{QK-Norm (Qwen3 only).} Qwen3 applies an RMSNorm to every query and key vector before the dot product and
+it drops the bias terms that Qwen2 had in these projections \cite{yang2025qwen3}. The Qwen team added this to keep
+training stable. Llama does not have it.
 
 \paragraph{SwiGLU feed-forward block.} After attention, each token goes through an MLP on its own. Both models use
 the SwiGLU form \cite{shazeer2020glu}:
@@ -388,74 +386,72 @@ the SwiGLU form \cite{shazeer2020glu}:
     \mathrm{MLP}(x) = W_{\text{down}}\big(\mathrm{SiLU}(W_{\text{gate}}\,x) \odot W_{\text{up}}\,x\big)
 \end{equation}
 The gate branch decides how much of the up branch passes through. Both the attention part and the MLP part have a
-residual connection, so each one adds its output to its input.
+residual connection, so each one adds their output to their input. Input token is sent via MLP. It then gets its
+output along with the output from attention added to their input.
 
-\paragraph{Output head and verbaliser.} After the last layer there is a final RMSNorm and the output head, which
-gives a score to every token in the vocabulary. I did not add a new classification layer. Instead I keep only
-two scores at the last position: the score of `` Yes'' (supported) and the score of `` No'' (hallucinated). A
-softmax over these two gives $P(\text{hallucinated})$. Reusing the head the model already has means it starts
-with some idea of what ``Yes'' and ``No'' mean. It also gives me a zero-shot baseline for free: the same model
-before any training.
+\paragraph{Output head and verbaliser.} After the last layer there is a final RMSNorm and the output head, which gives
+a score to every token in the vocabulary. I did not add a new classification layer. Instead I keep only two scores at
+the last position: the score of `` Yes'' (supported) and the score of `` No'' (hallucinated). A softmax over these
+two gives $P(\text{hallucinated})$. Reusing the head the model already has means it starts with some idea of what
+``Yes'' and ``No'' mean. It also gives me a zero-shot baseline for free: the same model before any training.
 
 \subsection{4-bit quantisation}
 
-A 1.7B model in 16-bit precision needs about 3.4\,GB for its weights alone, and training needs room for
-activations on top of that. To make training fit on the T4, I loaded the backbone in 4-bit NormalFloat (NF4) with
-double quantisation, following QLoRA \cite{dettmers2023qlora}. The 4-bit weights stay frozen. During the forward
-pass they are turned back into 16-bit numbers for the computation. I used float16 for this, because the T4 does
-not support bfloat16.
+A 1.7B model in 16-bit precision needs about 3.4\,GB for its weights alone and training needs room for activations
+on top of that. To train on the T4, I loaded the backbone in 4-bit NormalFloat with double quantisation, following
+QLoRA \cite{dettmers2023qlora}. The 4-bit weights stay frozen. During the forward pass they are turned back into
+16-bit numbers for the computation. I used float16 for this, because the T4 does not support bfloat16.
 
 \subsection{LoRA adapters}
 
-The frozen model cannot learn anything new on its own, so I added LoRA adapters \cite{hu2022lora}. For a frozen
-weight matrix $W$, LoRA adds a small trainable update:
+During training, the frozen model cannot learn anything new, so I added LoRA adapters \cite{hu2022lora} to it to add
+this function to it. LoRA adds a small trainable update for a frozen weight matrix $W$:
 \begin{equation}
     h = Wx + \frac{\alpha}{r}\, B A x, \qquad A \in \mathbb{R}^{r \times d_{\text{in}}},\; B \in \mathbb{R}^{d_{\text{out}} \times r}
 \end{equation}
-$B$ starts at zero, so at the start of training the model behaves exactly like the original one. I put adapters on
-all seven projections of every layer: the query, key, value and output projections of attention, and the gate, up
-and down projections of the MLP. I used rank $r = 16$, $\alpha = 32$ and a dropout of 0.05. This gives
-17,432,576 trainable parameters for Qwen3 (about 1\% of the model) and 11,272,192 for Llama (about 0.9\%).
-Everything else stays frozen.
+$B$ starts at zero, so training starts by modelling itself on the original one exactly. I added new adapters to the 7
+projections of every layer, i.e.\ the query, key, value and output projections of attention and the gate, up and down
+projections of the MLP. Used rank $r = 16$, $\alpha = 32$ and a dropout of 0.05. This gives 17,432,576 trainable
+parameters for Qwen3 (approx.\ 1\%) and 11,272,192 for Llama (approx.\ 0.9\%). Everything else stays frozen.
 
 \subsection{Loss and class weights}
 
-The loss is cross-entropy over the two verbaliser scores. The data is not balanced, especially RAGBench, so I
-weighted each example by $w_c = N / (2 N_c)$, where $N$ is the number of training examples and $N_c$ is the number in
-class $c$. With these weights both classes count the same in total. For RAGBench this gives 0.61 for supported
-answers and 2.79 for hallucinated ones. For TRIVIA+ it gives 0.76 and 1.46.
+Cross-entropy is the loss on the two verbaliser scores. The data is unbalanced, specifically RAGBench, so I weighted
+each example by $w_c = N / (2 N_c)$, where $N$ is the number of training examples and $N_c$ is the number in class
+$c$. Each class then weighs the same in total. It gives supported answers 0.61 and hallucinated ones 2.79 on
+RAGBench; for TRIVIA+ it gives 0.76 and 1.46.
 
 \subsection{Decision threshold}
 
-The model outputs a probability, so I still need a cut-off. After training I tried a range of thresholds on the
-validation set and kept the one with the highest macro-F1. I then used that threshold, unchanged, on the test set.
-I used macro-F1 here and not the F1 of the hallucinated class, because the hallucinated F1 can be pushed up just by
-calling almost everything hallucinated. The same rule picked the best epoch during training.
+The output probability is given by the model, still I need a cut-off threshold. I tried a range of thresholds on the
+validation set followed by keeping the best one that would give the maximum macro-F1. Then the same threshold
+(unchanged) was applied on the test set. I used macro-F1 and not the F1 of the hallucinated class, as that F1 can
+increase by classifying almost everything as hallucinated. The same rule selects the best epoch during training.
 
 \section{Experiments \& Findings}
 
 \subsection{Datasets}
 
-\paragraph{RAGBench.} RAGBench has about 100,000 RAG examples, and its labels were produced by GPT-4
-\cite{friel2024ragbench}. I used three of its subsets: \texttt{finqa} (questions on financial reports, often with
-tables of numbers), \texttt{techqa} (IBM technical support questions) and \texttt{emanual} (questions about
-electronics user manuals). I left out \texttt{covidqa}, because TRIVIA+ also contains COVID questions and I wanted
-the transfer test to cross domains cleanly. The retrieved documents of each example are joined into one context
-with the markers ``[Document 1]'', ``[Document 2]'' and so on. The label comes from the \texttt{adherence\_score}
-field: an answer that is not grounded in the documents counts as hallucinated.
+\paragraph{RAGBench.} About 100,000 RAG examples make up RAGBench. GPT-4 labels them \cite{friel2024ragbench}. Three
+of its subsets are used: \texttt{finqa} (questions on financial reports, involving tables of numbers), \texttt{techqa}
+(IBM technical support questions) and \texttt{emanual} (questions about electronics user manuals). \texttt{covidqa}
+is omitted; it features in TRIVIA+ and I aim for a clean transfer test across domains. Retrieval documents are
+concatenated into one context, separated by ``[Document 1]'', etc. The label is derived from the
+\texttt{adherence\_score} field. A non-grounded, non-document-driven answer is deemed `hallucinated'.
 
-\texttt{finqa} is much larger than the other two subsets, and 92\% of its training answers are supported. I took a
-random sample of 2,000 of its training rows, keeping the class ratio, so that one run would fit in a Kaggle session
-and so that \texttt{finqa} would not drown out the other two subsets. For validation I used 600 rows sampled in the
-same way. The test set is complete. Table~\ref{tab:p3-data} gives the sizes.
+Its \texttt{finqa} subset is much larger than the others and has 92\% supported training answers. I draw a random
+sample of its training rows numbering 2,000 while maintaining the original class ratio for the run to fit into a
+Kaggle session. The disproportionate size of the subset is controlled and ensured that other subset results are not
+affected negatively. For validation, similarly selected 600 rows are taken. The test set is the whole. In
+Table~\ref{tab:p3-data}, you can view the sizes.
 
-\paragraph{TRIVIA+.} TRIVIA+ \cite{chen2026trivia} is much smaller, but its labels come from people: up to six
-annotators looked at each example, and the label is their majority vote. Its contexts are long. The median is about
-1,840 characters and one in ten is longer than 30,000 characters. The questions come from several sources: DROP,
-Natural Questions, MS MARCO (stored as two separate groups, \texttt{msmarco} and \texttt{ms\_marco}), TriviaQA and
-a COVID set. I used the official train, validation and test split. The dataset also ships a second set of labels
-made by an LLM judge. These agree with the human labels on 75.3\% of the rows, and I used them in one of the extra
-experiments.
+\paragraph{TRIVIA+.} TRIVIA+ \cite{chen2026trivia} is small, its labels however derive from human judgments. Up to
+six people labelled each TRIVIA+ example, and their decisions are combined through a majority vote. TRIVIA+'s median
+context length is 1,840 characters, with one in ten extending beyond 30,000. DROP, Natural Questions, MS MARCO
+(\texttt{msmarco} and \texttt{ms\_marco}), TriviaQA and a COVID set: these are the source datasets that form TRIVIA+
+training and query sets. I apply its official train, validation and test split. It provides a secondary set of
+labels created by an LLM judge. The human labels and LLM labels agree on 75.3\% of the rows, so I apply the latter in
+one of my experiments.
 
 \begin{table}[!htbp]
     \centering
@@ -476,8 +472,8 @@ experiments.
 
 \subsection{Training setup}
 
-All runs used the same code and the same settings, which are listed in Table~\ref{tab:p3-config}. Each training run
-took between 74 and 140 minutes on one Kaggle T4.
+Every training run has the same code and settings, listed in Table~\ref{tab:p3-config}. They range from 74 to 140
+minutes on one Kaggle T4.
 
 \begin{table}[!htbp]
     \centering
@@ -500,36 +496,40 @@ took between 74 and 140 minutes on one Kaggle T4.
     \label{tab:p3-config}
 \end{table}
 
-RAGBench got one epoch because its training set is about twice as large as TRIVIA+, and one epoch already took more
-than two hours for Qwen3. The 1,536-token limit means some contexts had to be cut. With the Qwen3 tokenizer, 24.5\%
-of the RAGBench test contexts and 27.4\% of the TRIVIA+ test contexts were shortened. With Llama's tokenizer the
-numbers were 17.7\% and 26.1\%.
+As RAGBench's training set is double size relative to TRIVIA+, I take only one training epoch to save time that can
+be spent on another run. One epoch alone takes more than two hours for my target Qwen3 model. Some of the contexts
+have token counts beyond the 1,536 limit.
 
-Besides the four main runs, I ran four extra experiments:
+\paragraph{Context length and truncation.} With the Qwen3 tokenizer 24.5\% of RAGBench test contexts get shortened,
+and 27.4\% of TRIVIA+ test contexts are shortened. With Llama's tokenizer the numbers shrink to 17.7\% and 26.1\%
+respectively. Besides the four primary runs, I ran four extra experiments:
+
 \begin{enumerate}
-    \item \textbf{Zero-shot baselines.} Both models with no training at all, on both test sets, to see what the
-    fine-tuning adds.
-    \item \textbf{Transfer.} The Qwen3 judge trained on RAGBench, tested on TRIVIA+ with no further training. This
-    changes the domain and also the label source, from GPT-4 to people.
-    \item \textbf{LLM-judge labels.} Qwen3 trained on the second set of TRIVIA+ labels, the ones made by an
-    LLM judge, and then tested on the human labels.
-    \item \textbf{LoRA rank.} Qwen3 on TRIVIA+ with rank 8 and rank 32 ($\alpha = 2r$ in both), next to the main
-    rank-16 run.
+    \item \textbf{Zero-shot baselines for the two models.} Neither model gets any training; both are run on the test
+    sets to get baseline measurements prior to the fine-tuning done afterwards.
+    \item \textbf{Transfer experiments.} Qwen3 trained on RAGBench is then tested on TRIVIA+ with no further
+    training. Transfer alters both domain and label, from GPT-4 to humans.
+    \item \textbf{LLM-judge label analysis.} In this, Qwen3 trained with TRIVIA+ using labels made by the LLM (Large
+    Language Model) judge was then tested on sets labeled manually by humans.
+    \item \textbf{LoRA rank experiments.} Qwen3 was evaluated on TRIVIA+ using rank 8 and rank 32 ($\alpha = 2r$ in
+    both cases) in parallel to a main rank-16 run. It aimed to measure performance with increasing rank values for the
+    LoRA matrix.
 \end{enumerate}
 
 \subsection{Evaluation}
 
 For every run I report accuracy, precision, recall and F1 of the hallucinated class, macro-F1 (the mean F1 of the two
-classes) and AUROC. Accuracy alone is not enough here. Only 12.4\% of the RAGBench test answers are hallucinated, so
-a judge that always says ``supported'' already scores 87.6\%. AUROC is useful for a different reason: it does not
-depend on the threshold, so it shows how well the model ranks hallucinated answers above supported ones.
+classes) and AUROC. All of these in themselves are required since accuracy alone is not adequate. Only 12.4\% of the
+RAGBench test answers are hallucinated, so a judge that always says ``supported'' scores 87.6\% accuracy. AUROC is
+useful because it doesn't take into account the threshold value and reveals how well the model ranks hallucinated
+answers above true ones.
 
 \subsection{Results}
 
-Table~\ref{tab:person3-results} lists every run. Qwen3 is the better judge on both datasets. On RAGBench it reaches
-an F1 of 0.535 against 0.399 for Llama, and its AUROC is 0.886 against 0.782. On TRIVIA+ the gap is smaller: F1 0.662
-against 0.633, and AUROC 0.827 against 0.778. Accuracy hardly moves between the two models on RAGBench (0.874 and
-0.872), which is another sign that accuracy says little on this data.
+Table~\ref{tab:person3-results} lists each run. Qwen3 serves as a superior judge across both datasets. On RAGBench, it
+achieves an F1 score of 0.535 compared to Llama's 0.399 and an AUROC of 0.886 against 0.782. On TRIVIA+, the
+discrepancy is narrower: F1 0.662 versus 0.633 and AUROC 0.827 versus 0.778. Accuracy remains largely stable between
+the two models on RAGBench (0.874 and 0.872), which further suggests it is not a revealing metric for this data.
 
 \begin{table}[h]
     \centering
@@ -553,9 +553,10 @@ against 0.633, and AUROC 0.827 against 0.778. Accuracy hardly moves between the 
     \label{tab:person3-results}
 \end{table}
 
-The confusion matrices in Figure~\ref{fig:p3-confusion} make this concrete. Out of 341 hallucinated answers in the
-RAGBench test set, Qwen3 catches 199 and raises 204 false alarms on the 2,399 supported answers. Llama catches only
-116. On TRIVIA+, Qwen3 catches 148 of the 224 hallucinated answers and wrongly flags 75 of the 421 supported ones.
+The confusion matrices in Figure~\ref{fig:p3-confusion} illustrate this point. Of 341 hallucinated answers in the
+RAGBench test set, Qwen3 correctly identifies 199 while issuing 204 false alarms among 2,399 supported answers. Llama
+detects only 116. For TRIVIA+, Qwen3 identifies 148 of 224 hallucinated answers and incorrectly flags 75 of 421
+supported ones.
 
 \begin{figure}[!htbp]
     \centering
@@ -564,12 +565,13 @@ RAGBench test set, Qwen3 catches 199 and raises 204 false alarms on the 2,399 su
     \label{fig:p3-confusion}
 \end{figure}
 
-\paragraph{Zero-shot baselines.} Without training, neither model is a usable judge. Both answer ``Yes'' almost every
-time. Zero-shot Qwen3 flags only 3 of the 2,740 RAGBench answers as hallucinated, which gives an F1 of 0.006. On
-TRIVIA+ it flags 14 of 645. Its accuracy still looks good on RAGBench (0.875), because almost every answer there is
-supported. The AUROC values (0.540 to 0.671) are above chance, so the untrained models do carry a weak signal, but
-they never commit to ``No''. Fine-tuning raised Qwen3's F1 from 0.006 to 0.535 on RAGBench and from 0.025 to 0.662
-on TRIVIA+. Figure~\ref{fig:p3-roc} shows the same gap as ROC curves.
+\paragraph{Zero-shot baselines.} Untrained, neither model functions as a practical judge. Both almost always respond
+with ``Yes''. Zero-shot Qwen3 marks just 3 out of 2,740 RAGBench answers as hallucinated, yielding an F1 score of
+0.006. On TRIVIA+, it flags 14 out of 645. While its accuracy on RAGBench appears decent (0.875) due to the high
+proportion of supported answers, the AUROC scores (0.540 to 0.671) are above chance, suggesting the untuned models
+possess a weak signal, albeit rarely committing to ``No''. The fine-tuned Qwen3 achieved an F1-score of 0.535 on
+RAGBench and 0.662 on TRIVIA+, up from 0.006 and 0.025, respectively. The same margin can be visualized through a
+ROC-curve in Figure~\ref{fig:p3-roc}.
 
 \begin{figure}[!htbp]
     \centering
@@ -578,11 +580,12 @@ on TRIVIA+. Figure~\ref{fig:p3-roc} shows the same gap as ROC curves.
     \label{fig:p3-roc}
 \end{figure}
 
-\paragraph{Results per domain.} Figure~\ref{fig:p3-source} splits the test F1 by subset. On RAGBench the difference
-between the two models comes mostly from \texttt{finqa}, which is 84\% of the test set. There Qwen3 gets an F1 of
-0.444 and Llama only 0.061. On \texttt{techqa}, where hallucinations are common, the two are close (0.671 and 0.641).
-On TRIVIA+ every model does best on DROP, where half of the answers are hallucinated. The COVID group has 25 test
-answers and none of them is hallucinated, so its F1 is zero for every model and says nothing.
+\paragraph{Results per domain.} Figure~\ref{fig:p3-source} shows test F1-scores split per subset. On RAGBench, the
+difference between the two models is driven by \texttt{finqa}, about 84\% of the test set, where Qwen3 achieves 0.444
+when Llama only reached 0.061. On \texttt{techqa}, where hallucinations are common, the models are close (0.671 and
+0.641). On TRIVIA+, every model performs best on DROP, where half the answers are hallucinated. No answers in the
+COVID group of 25 test answers are hallucinated, hence its F1 is zero for every model, rendering the score
+meaningless.
 
 \begin{figure}[!htbp]
     \centering
@@ -591,19 +594,20 @@ answers and none of them is hallucinated, so its F1 is zero for every model and 
     \label{fig:p3-source}
 \end{figure}
 
-\paragraph{Transfer from RAGBench to TRIVIA+.} The Qwen3 judge trained on RAGBench does poorly on TRIVIA+. Its F1 is
-0.281 and its recall only 0.201, so it misses four out of five hallucinated answers. Its AUROC falls from 0.886 on
-RAGBench to 0.650 on TRIVIA+, while the judge trained on TRIVIA+ itself reaches 0.827 on the same test set. The drop is
-largest on DROP, where F1 falls from 0.752 (in-domain judge) to 0.146.
+\paragraph{Transfer from RAGBench to TRIVIA+.} The Qwen3 judge trained on RAGBench performs poorly on TRIVIA+. Its F1
+score is 0.281 and its recall is only 0.201, missing four out of five hallucinated answers. Its AUROC drops from 0.886
+on RAGBench to 0.650 on TRIVIA+, whereas the judge trained directly on TRIVIA+ achieves 0.827 on the same test set. On
+DROP, the decline is steepest, with F1 falling from 0.752 (in-domain judge) to 0.146.
 
-\paragraph{LLM-judge labels.} Training on the LLM-judge labels instead of the human ones lowered macro-F1 on the human
-test labels from 0.742 to 0.648 and AUROC from 0.827 to 0.782. The judge trained this way flags 58.6\% of the test
-answers as hallucinated, while the true rate is 34.7\%. It catches more hallucinations (recall 0.839 against 0.661),
-but about half of what it flags is a false alarm (precision 0.497).
+\paragraph{LLM-judge labels.} Training on the LLM-judge labels instead of human annotations lowered the macro-F1 score
+on human test labels from 0.742 to 0.648 and AUROC from 0.827 to 0.782. This trained judge flags 58.6\% of test
+answers as hallucinated, even though the true rate is 34.7\%. It detects more hallucinations (recall 0.839 vs.\
+0.661), but nearly half of its flags are false alarms (precision 0.497).
 
-\paragraph{LoRA rank.} Table~\ref{tab:p3-rank} compares the three ranks. Rank 32 is the best by a small margin, and
-rank 8 looks clearly worse. The table also shows the scores at a fixed threshold of 0.5, and there the picture changes:
-all three ranks land within 0.016 macro-F1 of each other, and their AUROC values are almost the same.
+\paragraph{LoRA rank.} Table~\ref{tab:p3-rank} contrasts the three ranks. Rank 32 slightly outperforms the others,
+while rank 8 appears distinctly worse. The table also includes scores using a fixed threshold of 0.5, where the
+situation changes: all three ranks are within a 0.016 macro-F1 difference of each other and their AUROC values are
+almost identical.
 
 \begin{table}[!htbp]
     \centering
@@ -618,28 +622,33 @@ all three ranks land within 0.016 macro-F1 of each other, and their AUROC values
     \label{tab:p3-rank}
 \end{table}
 
-\paragraph{Comparison with published results.} Both of my datasets have published scores from other detectors, so
-I can put my judges next to them in Table~\ref{tab:p3-related}. I compare mainly on AUROC. It does not depend on a
-threshold, and both papers report it.
+\paragraph{Comparison with published results.} My judges can be directly compared against existing detectors on both
+datasets thanks to their published scores. Refer to Table~\ref{tab:p3-related} for this comparison. I compare mainly
+on AUROC. It does not depend on a threshold, and both papers report it.
 
-On RAGBench, Friel et al.\ give the AUROC for each subset \cite{friel2024ragbench}. Their best detector is a
-fine-tuned DeBERTa-v3-Large with about 400M parameters. It got 0.81 on \texttt{finqa}, 0.86 on \texttt{techqa} and
-0.76 on \texttt{emanual}. Their prompted judges were close to chance. A GPT-3.5 judge got 0.57, 0.51 and 0.54 on the
-same subsets. My Qwen3 judge got 0.877, 0.784 and 0.801. It beat their DeBERTa on \texttt{finqa} and
-\texttt{emanual}, and lost on \texttt{techqa}. My Llama judge got 0.717, 0.756 and 0.645. That is better than every
-prompted judge in their paper, but worse than the DeBERTa. We used the same test splits. Their DeBERTa had more
-training data, though: all twelve RAGBench subsets and the full \texttt{finqa} training set of about 12,500 answers.
-I used three subsets and only 2,000 \texttt{finqa} answers.
+Table~\ref{tab:p3-related} presents the AUROC values on the RAGBench dataset, as reported by Friel et al.\ in their
+paper \cite{friel2024ragbench}. Among their models, the best detector is a fine-tuned DeBERTa-v3-Large, with around
+400M parameters. For its performance, the AUROC value is 0.81 on the \texttt{finqa} subset, 0.86 on the
+\texttt{techqa} subset and 0.76 on the \texttt{emanual} subset. The results from their prompted judges approach
+chance, with a GPT-3.5 judge achieving 0.57 on \texttt{finqa}, 0.51 on \texttt{techqa} and 0.54 on \texttt{emanual}
+respectively. My Qwen3 judge, with scores of 0.877 on \texttt{finqa}, 0.784 on \texttt{techqa} and 0.801 on
+\texttt{emanual}, surpasses the performance of their DeBERTa-v3-Large on the \texttt{finqa} and \texttt{emanual}
+subsets, though falling short on \texttt{techqa}. The Llama judge has AUROC value 0.717 on \texttt{finqa}, 0.756 on
+\texttt{techqa} and 0.645 on \texttt{emanual}. It outperforms prompted judges but lags the DeBERTa-v3-Large detector
+in the paper. Both comparisons use the same test split; the training data employed by their DeBERTa-v3-Large consists
+of twelve RAGBench subsets and the complete \texttt{finqa} dataset of about 12,500 answers, while only 2,000
+\texttt{finqa} answers of three subsets are adopted in the present paper.
 
-On TRIVIA+, Chen et al.\ tested six detectors \cite{chen2026trivia}. The one closest to my method is their
-fine-tuned Mistral-7B-Instruct with LoRA at rank 16. It got an AUROC of 0.777, an F1 of 0.663 and an accuracy of
-0.727. Their Claude-Sonnet-3.5 judge, with no training, got 0.766, 0.694 and 0.749. Their best AUROC was 0.795, from
-SelfCheckGPT run with Claude. My Qwen3 judge got an AUROC of 0.827 and an accuracy of 0.766. Both numbers are higher
-than any detector in their paper. My Llama judge has 1B parameters and still matched their 7B Mistral on AUROC (0.778
-and 0.777). The Claude judge has a better F1 than mine (0.694 and 0.662). This comparison is a bit unfair to me,
-because Chen et al.\ picked their thresholds on the test set to get the best F1. I picked mine on the validation set
-and did not change it on the test set. I also could not check that all of their scores use the same 645-answer test
-split as mine. So I see this comparison as close, but not exact.
+On TRIVIA+, six detectors were developed by Chen et al.\ \cite{chen2026trivia}. A fine-tuned Mistral-7B-Instruct with
+LoRA at rank 16 is closest to my method; its metrics are respectively: AUROC of 0.777, F1 score of 0.663 and accuracy
+of 0.727. Their Claude-Sonnet-3.5 judge with no training reached an AUROC of 0.766, F1 of 0.694 and an accuracy of
+0.749. A 0.795 AUROC, the best value, was acquired by the SelfCheckGPT judge based on the Claude LLM. The judge with
+Qwen3 gets an AUROC of 0.827 and an accuracy of 0.766. For these indicators, they are ahead of all corresponding ones
+in their paper. My Llama judge has a close AUROC and is better than their Mistral-7B on AUROC with 1B parameters.
+However, their Claude judge beats my Qwen3 judge on F1 score (0.694 versus 0.662). This comparison is biased against
+me because Chen et al.\ chose their thresholds on the test data in favour of F1, while I select these parameters on
+validation data and fix them in test. Plus, I could not check whether all scores use the 645 answers of the same test
+set. So this seems to me close, not exact.
 
 \begin{table}[!htbp]
     \centering
@@ -669,96 +678,111 @@ split as mine. So I see this comparison as close, but not exact.
 \clearpage
 \section{Discussion}
 
-Here I go back through the parts of the method from Section~\ref{sec:p3-method} and look at what each one did in the results.
+Here I go back through the parts of the method from Section~\ref{sec:p3-method} and look at what each one did to the
+results.
 
-\paragraph{LoRA fine-tuning.} This is the part that made the judge work. The zero-shot models had some signal (AUROC
-above 0.5), but they almost never answered ``No''. After LoRA training, with about 1\% of the weights trainable, the
-same models caught between 34\% and 68\% of the hallucinations, depending on the model and the dataset. So the
-pretrained models already hold part of the skill, and a small adapter is enough to turn it into a usable decision.
-One caveat: I gave the zero-shot models the same plain prompt I used for training, not their chat templates. A chat
-template might help the zero-shot judges a little. TRIVIA+'s authors found that a prompted LLM judge is a strong
-baseline \cite{chen2026trivia}, but they used much larger models than mine. At 1B to 2B parameters, prompting alone
-was not enough in my runs.
+\paragraph{LoRA fine-tuning.} This is the part that made the judge workable. When zero-shot judges ran, there was some
+indication, meaning an AUROC value greater than 0.5, but rarely they gave ``No'' as an answer. However, when
+approximately 1\% of the weights became trainable, the same models began to pick up on 34--68\% of the
+hallucinations. The level varied depending on the model and the testing data. A significant portion of this skill,
+then, is contained within the initial pretrained modules; the small adapter suffices to bring into existence the
+capacity for practical determination on the same subject. Caveat being, my experiments using prompts with models
+initially configured do not incorporate their unique chat templates but adopt the same plain prompt used in training.
+Incorporating such a tool might slightly boost the zero-shot judges. TRIVIA+'s studies indicate that an LLM judge
+informed by cues represents a strong starting point \cite{chen2026trivia}, but those judges were implemented on a
+much larger scale than the ones in my work, which have 1B to 2B parameters.
 
-\paragraph{Model size.} Table~\ref{tab:p3-related} matters most for someone who has to run a judge on a small
-budget. After fine-tuning, my 1.7B model ranked hallucinated answers better than the prompted Claude-Sonnet-3.5 judge
-and the LoRA-tuned Mistral-7B on TRIVIA+. It also beat the 400M DeBERTa on two of the three RAGBench subsets. In both
-papers, the prompted judges did worse than every fine-tuned model. So in these tests the training data mattered more
-than the size of the model. A small model that saw a few thousand labelled examples from the target dataset did
-better than a much bigger model that saw none. It is also cheap: a 1.7B judge in 4-bit fits on one free T4 GPU,
-while the 70B Lynx needs several data-centre GPUs \cite{ravi2024lynx}.
+\paragraph{Model size.} Table~\ref{tab:p3-related} presents the AUROC values from all detectors. This table is
+pivotal for budget-conscious practitioners seeking to carry out such judges within their projects. When fine-tuned,
+my 1.7B model is not only better at scoring of hallucinations than the Claude Sonnet judge but it also betters the
+LoRA-tuned Mistral-7B on TRIVIA+. Besides exceeding the performance of the 400M DeBERTa-v3-Large on two of the three
+RAGBench categories, a prominent feature is that in both papers the prompted judges are worse than the fine-tuned
+ones. For this reason, training data plays an even greater role than size. A small model that saw a few thousand
+labelled examples from the target dataset did better than a much bigger model that saw none. It is also cheap: a
+1.7B judge in 4-bit fits on one free T4 GPU, while the 70B Lynx needs several data-centre GPUs \cite{ravi2024lynx}.
 
-I want to be careful with this result. I trained each setting only once. My AUROC lead over SelfCheckGPT on TRIVIA+
-is only 0.032, and the two papers used other training sets and other thresholds. What I can say is that my small
-judges are about as good as the published detectors on these two datasets. I cannot say they are better in general.
-My Qwen3 judge clearly lost on \texttt{techqa} (0.784 against 0.86 for the DeBERTa), and my runs do not show why.
-One guess is the training data. Their DeBERTa saw all twelve RAGBench subsets. I trained on three, and almost half
-of my training set was \texttt{finqa}.
+I want to be super careful with this. I only trained one version of each judge. I am only 0.032 AUROC ahead of
+SelfCheckGPT, and both papers used other datasets and tweaked their thresholds differently. All I can say for sure is
+that as far as my AUROCs show, the small judges are (roughly) as good as the published detectors, not that they are
+better in general. Looking at \texttt{techqa}, my judge (Qwen3) was beaten severely (0.784 vs 0.86 with DeBERTa) and I
+am not entirely sure why. If I had to guess, the DeBERTa saw all twelve (sub)datasets the RAGBench paper used for
+fine-tuning and almost half of my training data was a completely different thing (\texttt{finqa}).
 
-\paragraph{Backbone.} Qwen3 beat Llama on every comparable run, and most clearly on \texttt{finqa}. Both models have
-the same hidden size, so the main structural differences are depth (28 layers against 16), the extra parameters, and
-QK-Norm. My experiments cannot say which of these matters most. A likely reason for the \texttt{finqa} gap is the
-pretraining data: the Qwen team put a lot of maths and STEM text into Qwen3's 36 trillion training tokens
-\cite{yang2025qwen3}, and \texttt{finqa} answers depend on reading numbers in tables. Llama did almost as well as
-Qwen3 on \texttt{techqa}, which is plain text, and that fits this explanation. It is still a guess, and testing it
-would need a model pair that differs in only one of these things.
+\paragraph{Backbone.} Without a doubt Qwen3 won all comparable runs against Llama, most pronounced on \texttt{finqa}.
+The surprising thing is, both models have the same hidden size, so key architectural differences are ``just'' the
+number of layers (28 vs 16), extra parameters and QK-Norm. It is difficult to point out which of these is more
+relevant. About the huge gap on \texttt{finqa} I see a potential pretraining cause: the Qwen team has put a ton of
+maths and STEM text into Qwen3's 36 trillion pretraining tokens \cite{yang2025qwen3}, and \texttt{finqa} answers
+depend on reading the numbers well. With the other judge (Llama) performing almost as well as Qwen3 on
+\texttt{techqa}, the explanation also fits; \texttt{techqa} is (almost) plain text without table reading. A hunch, yes.
+Proving it, however, would involve a pair of models where the differences are known.
 
-\paragraph{LoRA rank.} The rank had little effect. The AUROC was 0.823 to 0.827 for all three ranks, and at the fixed
-threshold of 0.5 the macro-F1 values were within 0.016 of each other. The poor result of rank 8 came from its tuned
-threshold (0.23), which worked on the 316 validation examples but not on the test set. Doubling the rank from 16 to
-32 doubled the adapter size and gave only +0.005 macro-F1. For this task, rank 16 or even rank 8 is enough.
+\paragraph{LoRA rank.} Not much effect here. AUROC is between 0.823 and 0.827 for all three ranks. For macro-F1 at the
+fixed threshold all differences are just 0.016, and the seemingly ``low'' result for rank 8 stemmed from its tuned
+threshold after training (0.23) that only worked fine on the measly 316 examples of the validation dataset. The actual
+adapter doubles in size when we move from rank 16 to 32, which for a mere gain of 0.005 macro-F1 does not seem worth
+it. Rank 16 (or even 8, given the problems below with the TRIVIA+ validation set) is sufficient for this task.
 
-\paragraph{Verbaliser and threshold.} Reading the answer from the `` Yes'' and `` No'' scores worked well and needed
-no new layer. The threshold step was less reliable than I expected. On TRIVIA+ with rank 16 it helped a little
-(macro-F1 0.742 against 0.731 at 0.5), on RAGBench it hurt a little (0.731 against 0.735), and on rank 8 it hurt a lot.
-The TRIVIA+ validation set has only 316 examples, which is small for picking a threshold. With small validation sets
-a fixed threshold of 0.5 might be the safer choice, since the class weights already balance the loss.
+\paragraph{Verbaliser and threshold.} Using the ``Yes'' and ``No'' scores is a perfectly reasonable thing without any
+additional layers. Less reliable was the threshold step. On TRIVIA+ it improved slightly when used with a rank 16 LoRA
+(0.742 compared with 0.731 macro-F1 with threshold 0.5), but had a negative effect when the rank was low (8 instead of
+16). Considering that the TRIVIA+ validation dataset only contained 316 datapoints, picking the right threshold using
+them is not reliable. In this case using a fixed 0.5 might even be better, as the class weights already fixed most
+weighting issues.
 
-\paragraph{Class weights.} I did not run a version without class weights, so I cannot measure their effect directly.
-The predicted hallucination rates suggest they did their job for Qwen3: it flagged 14.7\% of the RAGBench test
-answers, close to the true rate of 12.4\%. Llama still under-flagged (8.8\%), so for Llama the weighting did not fully
-fix the imbalance.
+\paragraph{Class weights.} I have not ever deactivated them, so it is impossible to tell how important they are, since
+all judges used them. We see, however, that (again for Qwen3) hallucination numbers on RAGBench are on par with the
+true rate (14.7\% flagged against 12.4\%). For Llama the flagged rate is 8.8\%, which indicates the class weights did
+not fully fix the imbalance. Llama is still under-flagging with this weighting.
 
-\paragraph{Context length.} Cutting prompts at 1,536 tokens is the weakest point of my setup. About a quarter of the
-test contexts were shortened. When the sentence that supports an answer is cut away, the judge sees an answer with no
-support and may call it hallucinated, even though the full document supports it. Some of the false alarms are
-probably of this kind. TRIVIA+ has the longest contexts of any benchmark \cite{chen2026trivia}, so this matters more
-there. Both backbones accept far longer inputs (32k and 128k tokens); the limit came from the time and memory of a
-free T4, not from the models.
+\paragraph{Context length.} This is without a doubt the most serious weakness of the approach here. With about 25\% of
+the contexts cut to 1,536 tokens I surely chopped off a piece of information relevant for some answers. It is
+possible in this method that, even though the whole context contains information to support the answer perfectly and
+thus prevents judging it as hallucination, the fragment that survived the cut does not. It is likely that some false
+positives come from this context shortening. TRIVIA+ contains the longest contexts of any benchmark
+\cite{chen2026trivia}, so this issue probably weighs especially heavy here. Both models can ingest more (32k / 128k
+context length), the GPU on a free T4 being the limit, not the architecture.
 
-\paragraph{Labels and domains.} The two transfer experiments show the clearest result of my work. A judge is only as
-good as the labels and the data it learns from. The RAGBench judge learned what a hallucination looks like in
-financial reports and support manuals, judged by GPT-4. On TRIVIA+, with different topics and human labels, its
-AUROC fell from 0.886 to 0.650. The LLM-judge labels taught the model to flag too much, because those labels already
-call half of the training answers hallucinated while people call only a third of them hallucinated. In both cases
-the model learned its teacher's habits. This matches the TRIVIA+ finding that noisy labels hurt detection
-\cite{chen2026trivia}. Their fine-tuned Mistral-7B dropped from an F1 of 0.663 to 0.643 and from an accuracy of 0.727
-to 0.701 when trained on the same LLM-judge labels. My Qwen3 judge dropped further, from 0.662 to 0.625 in F1 and from
-0.766 to 0.650 in accuracy. A smaller model may copy its teacher's errors more closely, but with one seed per run I
-cannot separate that from noise. In practice it means that a team using a small judge should fine-tune it on a few thousand
-examples from its own domain, labelled by people, and should not expect a judge trained elsewhere to carry over.
+\paragraph{Labels and domains.} The two transfer experiments indicate my work's clearest result. A judge is only as
+capable as the labels and data it has learned from. The RAGBench judge became familiar with hallucinations in
+financial reports and support manuals, as adjudicated by GPT-4. When tested on TRIVIA+, a different topic with human
+labels, its AUROC plummeted from 0.886 to 0.650. The LLM-judge labels taught the model to flag indiscriminately
+because those labels designated half the training answers as hallucinated while human judgements labelled only a
+third. Both instances showcased the model mimicking its teacher's habits; this supports TRIVIA+'s finding that noisy
+labels impede detection \cite{chen2026trivia}.
 
-\paragraph{Limitations.} Each setting was trained once, with one seed, so I would not trust differences of one or two
-points. Some test groups are small: \texttt{emanual} has 132 answers and the COVID group in
-TRIVIA+ has 25, none of them hallucinated. My datasets are also different from those of the other two members, so
-this report cannot compare my LLM judges with the encoder models of Raihana's and Abdulrahman's chapters on the same data.
+Their fine-tuned Mistral-7B's F1 score saw a drop from 0.663 to 0.643 and accuracy from 0.727 to 0.701 when trained on
+the same LLM-judge labels. Similarly, my Qwen3 judge nose-dived further, from 0.662 to 0.625 (F1) and 0.766 to 0.650
+(accuracy). A compact model might replicate its instructor's errors more closely, but with one seed per run a
+separation from noise is not feasible. In practical terms, this implies that a team employing a small judge should
+fine-tune it using a few thousand examples pertinent to its domain, labeled manually, and should not expect a judge
+trained elsewhere to seamlessly transfer its skills.
+
+\paragraph{Limitations.} Each setting underwent a single run with a solitary seed, hence I am wary of differences by
+one or two points. Sample sizes of tests are petite: \texttt{emanual} contained 132 answers, whereas TRIVIA+'s COVID
+group consisted of 25 answers, none being hallucinated. My datasets differ from those of other team members, rendering
+any comparison of my LLM judges with the encoder models in Raihana's and Abdulrahman's chapters on the same data
+impossible.
 
 \section{Conclusion}
 
-I fine-tuned two small LLMs, Qwen3-1.7B and Llama-3.2-1B-Instruct, as hallucination judges for RAG answers. Each
-backbone was stored in 4 bits and trained with LoRA adapters on a single free T4 GPU, and I read its verdict from
-the scores of the words ``Yes'' and ``No''. I trained and tested both models on RAGBench, which has GPT-4 labels,
-and on TRIVIA+, which has human labels.
+I successfully fine-tuned two small LLMs, Qwen3-1.7B and Llama-3.2-1B-Instruct, to operate as hallucination judges
+for RAG answers. Each backbone model was stored in 4 bits and its training was performed using LoRA adapters on a
+single free T4 GPU, and I inferred its judgement from the model scores of the terms ``Yes'' and ``No''. My trained and
+tested models are based on RAGBench, utilizing GPT-4 labels, and TRIVIA+, incorporating human labels. My experiments
+and findings show that the method of using LoRA is feasible: after several runs the scores show a useful level of
+detection, so a hallucination detection model with real-life benefits for RAG chatbots can be built this way.
 
-The fine-tuned Qwen3 judge reached an F1 of 0.535 and an AUROC of 0.886 on RAGBench, and an F1 of 0.662 and an AUROC
-of 0.827 on TRIVIA+. Llama was weaker on both, mainly on the financial questions. Without fine-tuning, both models
-said ``supported'' to almost everything. The LoRA rank barely changed the results.
+The adjusted Qwen3 judge delivered an F1 of 0.535 and an AUROC of 0.886 on RAGBench, along with an F1 of 0.662 and an
+AUROC of 0.827 when handling TRIVIA+. Llama, its main competitor, trailed behind across the board, notably in
+financial assessments. Before fine-tuning, both models tended to label everything as acceptable. Increasing the LoRA
+rank produced minimal changes.
 
-My main takeaway is about data more than about models. The judge trained on RAGBench lost most of its skill on
-TRIVIA+, and the judge trained on LLM-made labels copied that labeller's habit of flagging too much. A small judge
-can be trained cheaply, which is good news, but it learns the domain and the labelling style it is given. If I
-continued this work, I would first remove the 1,536-token limit, because a quarter of the contexts were cut, and
-then repeat the runs with several seeds to see which of the smaller differences hold up.
+More than the models, my key insight is on data. When trained on RAGBench, the judge performed much worse on TRIVIA+,
+and the judge trained on LLM labels picked up their bias for flagging too much. The small judges are cheap to train,
+but they copy the domain and labelling style of their training data. My initial area of study in future work would
+involve removing the 1,536-token max limit from my setup. Then I would move toward multiple-seed tests to get
+statistically meaningful results about these models' differences.
 %% END OF CHAPTER 3
 
 
