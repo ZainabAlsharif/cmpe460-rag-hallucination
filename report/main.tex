@@ -589,7 +589,7 @@ in this study.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=\linewidth]{figures/modernbert_architecture.png}
+    \includegraphics[width=\linewidth]{figures/person2/modernbert_architecture.png}
     \caption{ModernBERT-based token-level hallucination detection architecture.}
     \label{fig:modernbert_architecture}
 \end{figure}
@@ -608,7 +608,7 @@ including its local and global attention mechanisms.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=\linewidth]{figures/longformer_architecture.png}
+    \includegraphics[width=\linewidth]{figures/person2/longformer_architecture.png}
     \caption{Longformer-based token-level hallucination detection architecture.}
     \label{fig:longformer_architecture}
 \end{figure}
@@ -811,7 +811,7 @@ configurations.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=\linewidth]{figures/p2_training_loss.png}
+    \includegraphics[width=\linewidth]{figures/person2/p2_training_loss.png}
     \caption{Training loss across epochs for the five experimental configurations.}
     \label{fig:p2_training_loss}
 \end{figure}
@@ -822,7 +822,7 @@ which were used to select the optimal model checkpoints.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=\linewidth]{figures/p2_validation_response_f1.png}
+    \includegraphics[width=\linewidth]{figures/person2/p2_validation_response_f1.png}
     \caption{Response-level validation F1-scores across training epochs before final threshold calibration.}
     \label{fig:p2_validation_response_f1}
 \end{figure}
@@ -833,7 +833,7 @@ localization performance of the models throughout training.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=\linewidth]{figures/p2_validation_token_f1.png}
+    \includegraphics[width=\linewidth]{figures/person2/p2_validation_token_f1.png}
     \caption{Token-level validation F1-scores across training epochs before final threshold calibration.}
     \label{fig:p2_validation_token_f1}
 \end{figure}
@@ -927,7 +927,7 @@ at the response level.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=\linewidth]{figures/p2_test_f1_comparison.png}
+    \includegraphics[width=\linewidth]{figures/person2/p2_test_f1_comparison.png}
     \caption{Held-out test F1-scores across the four evaluation levels for the five trained configurations.}
     \label{fig:p2_test_f1_comparison}
 \end{figure}
@@ -1004,7 +1004,7 @@ experiments on their respective held-out test sets.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.95\linewidth]{figures/four_panel_confusion_matrix_heatmaps.png}
+    \includegraphics[width=0.95\linewidth]{figures/person2/confusion_matrices.png}
     \caption{Response-level confusion matrices for ModernBERT
     and Longformer on the RAGTruth and PsiloQA held-out test sets.}
     \label{fig:confusion_matrices}
@@ -1019,7 +1019,7 @@ non-hallucinated classes.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=\linewidth]{figures/p2_response_f1_by_run.png}
+    \includegraphics[width=\linewidth]{figures/person2/p2_response_f1_by_run.png}
     \caption{Response-level positive-class F1 and Macro-F1 across the nine experimental conditions.}
     \label{fig:p2_response_f1_by_run}
 \end{figure}
@@ -1084,7 +1084,7 @@ greater stability under this restriction.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=\linewidth]{figures/p2_inference_ablation.png}
+    \includegraphics[width=\linewidth]{figures/person2/p2_inference_ablation.png}
     \caption{Test token-level F1-scores under full-context and 512-token inference conditions.}
     \label{fig:p2_inference_ablation}
 \end{figure}
@@ -1218,7 +1218,7 @@ conditions.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=\linewidth]{figures/p2_training_ablation.png}
+    \includegraphics[width=\linewidth]{figures/person2/p2_training_ablation.png}
     \caption{Comparison of full-context training, inference-only context restriction, and restricted-context training for ModernBERT on RAGTruth.}
     \label{fig:p2_training_ablation}
 \end{figure}
@@ -1288,7 +1288,7 @@ correctly identifying non-hallucinated responses.
         \textbf{RAGTruth}
 
         \smallskip
-        \includegraphics[width=\linewidth]{figures/p2_operating_points_ragtruth.png}
+        \includegraphics[width=\linewidth]{figures/person2/p2_operating_points_ragtruth.png}
     \end{minipage}
     \hfill
     \begin{minipage}{0.49\linewidth}
@@ -1296,7 +1296,7 @@ correctly identifying non-hallucinated responses.
         \textbf{PsiloQA}
 
         \smallskip
-        \includegraphics[width=\linewidth]{figures/p2_operating_points_psiloqa.png}
+        \includegraphics[width=\linewidth]{figures/person2/p2_operating_points_psiloqa.png}
     \end{minipage}
     \caption{Response-level classification operating points for ModernBERT and Longformer at their calibrated decision thresholds on the held-out test sets.}
     \label{fig:p2_operating_points}
