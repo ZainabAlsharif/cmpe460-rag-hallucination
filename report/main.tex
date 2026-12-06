@@ -52,7 +52,9 @@ classify it when it happens and how robust is the detector when exposed to diffe
 standard supervised classification problem to compare between three approaches. Each approach was trained on two
 datasets and using two models. The encoders reach 0.99 accuracy on HaluEval-QA and 0.96 on FaithDial, but a model
 that sees no context and just has the answer still scored 0.98 on HaluEval-QA, implying that its predictions relied
-more on some shortcuts than on grounding. The Qwen3 judge achieved an AUROC of 0.886 on RAGBench and 0.827 on
+more on some shortcuts than on grounding. The ModernBERT tagger, which marks the exact words that lack
+support, reached an F1 of 0.738 on RAGTruth, and cutting its context to 512 tokens dropped its token-level F1 from
+0.529 to 0.338. The Qwen3 judge achieved an AUROC of 0.886 on RAGBench and 0.827 on
 TRIVIA+, outperforming every published detector on TRIVIA+, including a fine-tuned 7B model. On the other hand, the
 same judge trained on GPT-4 labels dropped to 0.650 when tested on human labels. Regardless of the approaches used,
 the conclusion we reached with the training has been that the labels and training data mattered much more than the
