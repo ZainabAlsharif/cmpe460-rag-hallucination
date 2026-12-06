@@ -1,0 +1,552 @@
+{
+  "experiment_config": {
+    "experiment": "modernbert_ragtruth_context512",
+    "model": "modernbert",
+    "dataset": "ragtruth",
+    "training_context_limit": 512,
+    "max_length": 4096,
+    "epochs": 6,
+    "batch_size": 1,
+    "gradient_accumulation": 8,
+    "effective_batch_size": 8,
+    "learning_rate": 1e-05,
+    "positive_weight": 1.0,
+    "seed": 42,
+    "wandb_training_run_id": "rjghlqzl",
+    "wandb_calibration_run_id": "ml4osvg4"
+  },
+  "training_data_stats": {
+    "train": {
+      "total": 13584,
+      "retained": 13584,
+      "skipped": {},
+      "context_truncated": 7074,
+      "positive": 6086
+    },
+    "validation": {
+      "total": 1506,
+      "retained": 1506,
+      "skipped": {},
+      "context_truncated": 756,
+      "positive": 635
+    }
+  },
+  "training_history": [
+    {
+      "epoch": 1,
+      "loss": 0.2062127489935623,
+      "threshold": 0.3,
+      "example_precision": 0.717391304347826,
+      "example_recall": 0.6755905511811023,
+      "example_f1": 0.6958637469586374,
+      "example_accuracy": 0.750996015936255,
+      "example_confusion_matrix": [
+        [
+          702,
+          169
+        ],
+        [
+          206,
+          429
+        ]
+      ],
+      "token_precision": 0.46208595674787845,
+      "token_recall": 0.4093775262732417,
+      "token_f1": 0.4341377684427108,
+      "token_accuracy": 0.9480694714895458,
+      "token_confusion_matrix": [
+        [
+          235940,
+          5895
+        ],
+        [
+          7306,
+          5064
+        ]
+      ],
+      "character_precision": 0.44406298977535635,
+      "character_recall": 0.4177050791533574,
+      "character_f1": 0.4304809448875866,
+      "exact_span_precision": 0.0010335917312661498,
+      "exact_span_recall": 0.0016611295681063123,
+      "exact_span_f1": 0.0012742911755336092,
+      "whitespace_normalized_span_precision": 0.03255813953488372,
+      "whitespace_normalized_span_recall": 0.054310344827586204,
+      "whitespace_normalized_span_f1": 0.0407108239095315,
+      "token_aligned_span_precision": 0.03204134366925065,
+      "token_aligned_span_recall": 0.05349439171699741,
+      "token_aligned_span_f1": 0.04007756948933419,
+      "character_iou": 0.27427570470417406
+    },
+    {
+      "epoch": 2,
+      "loss": 0.12880871218687434,
+      "threshold": 0.3,
+      "example_precision": 0.8587196467991169,
+      "example_recall": 0.6125984251968504,
+      "example_f1": 0.7150735294117646,
+      "example_accuracy": 0.7941567065073041,
+      "example_confusion_matrix": [
+        [
+          807,
+          64
+        ],
+        [
+          246,
+          389
+        ]
+      ],
+      "token_precision": 0.6367118444313494,
+      "token_recall": 0.3493936944219887,
+      "token_f1": 0.4511953231026203,
+      "token_accuracy": 0.958639680572766,
+      "token_confusion_matrix": [
+        [
+          239369,
+          2466
+        ],
+        [
+          8048,
+          4322
+        ]
+      ],
+      "character_precision": 0.6260256840435592,
+      "character_recall": 0.3601916529186704,
+      "character_f1": 0.45728100177137065,
+      "exact_span_precision": 0.0016339869281045752,
+      "exact_span_recall": 0.0016611295681063123,
+      "exact_span_f1": 0.0016474464579901156,
+      "whitespace_normalized_span_precision": 0.09967320261437909,
+      "whitespace_normalized_span_recall": 0.10517241379310345,
+      "whitespace_normalized_span_f1": 0.1023489932885906,
+      "token_aligned_span_precision": 0.10049019607843138,
+      "token_aligned_span_recall": 0.10612597066436583,
+      "token_aligned_span_f1": 0.10323122114981116,
+      "character_iou": 0.29641237470753057
+    },
+    {
+      "epoch": 3,
+      "loss": 0.10000204114546074,
+      "threshold": 0.3,
+      "example_precision": 0.8577494692144374,
+      "example_recall": 0.6362204724409449,
+      "example_f1": 0.7305605786618444,
+      "example_accuracy": 0.8021248339973439,
+      "example_confusion_matrix": [
+        [
+          804,
+          67
+        ],
+        [
+          231,
+          404
+        ]
+      ],
+      "token_precision": 0.6324408630101378,
+      "token_recall": 0.3933710590137429,
+      "token_f1": 0.48504784688995206,
+      "token_accuracy": 0.9593556381660471,
+      "token_confusion_matrix": [
+        [
+          239007,
+          2828
+        ],
+        [
+          7504,
+          4866
+        ]
+      ],
+      "character_precision": 0.6260850811451987,
+      "character_recall": 0.4075959142125031,
+      "character_f1": 0.4937494684922187,
+      "exact_span_precision": 0.0049504950495049506,
+      "exact_span_recall": 0.0049833887043189366,
+      "exact_span_f1": 0.004966887417218543,
+      "whitespace_normalized_span_precision": 0.13696369636963696,
+      "whitespace_normalized_span_recall": 0.14310344827586208,
+      "whitespace_normalized_span_f1": 0.13996627318718383,
+      "token_aligned_span_precision": 0.13696369636963696,
+      "token_aligned_span_recall": 0.14322691975841242,
+      "token_aligned_span_f1": 0.14002530577815264,
+      "character_iou": 0.3278003613369467
+    },
+    {
+      "epoch": 4,
+      "loss": 0.0726352027709316,
+      "threshold": 0.3,
+      "example_precision": 0.7861060329067642,
+      "example_recall": 0.6771653543307087,
+      "example_f1": 0.7275803722504229,
+      "example_accuracy": 0.7861885790172642,
+      "example_confusion_matrix": [
+        [
+          754,
+          117
+        ],
+        [
+          205,
+          430
+        ]
+      ],
+      "token_precision": 0.5547775947281713,
+      "token_recall": 0.43556992724333066,
+      "token_f1": 0.48799927542795035,
+      "token_accuracy": 0.9555240848921146,
+      "token_confusion_matrix": [
+        [
+          237511,
+          4324
+        ],
+        [
+          6982,
+          5388
+        ]
+      ],
+      "character_precision": 0.5476584495690859,
+      "character_recall": 0.4472252448313384,
+      "character_f1": 0.4923724965461273,
+      "exact_span_precision": 0.005315110098709187,
+      "exact_span_recall": 0.005813953488372093,
+      "exact_span_f1": 0.005553351844506148,
+      "whitespace_normalized_span_precision": 0.11161731207289294,
+      "whitespace_normalized_span_recall": 0.1267241379310345,
+      "whitespace_normalized_span_f1": 0.11869196608800969,
+      "token_aligned_span_precision": 0.11237661351556567,
+      "token_aligned_span_recall": 0.1276962899050906,
+      "token_aligned_span_f1": 0.11954765751211631,
+      "character_iou": 0.3265876321691765
+    },
+    {
+      "epoch": 5,
+      "loss": 0.051024555625599904,
+      "threshold": 0.3,
+      "example_precision": 0.7351598173515982,
+      "example_recall": 0.7606299212598425,
+      "example_f1": 0.7476780185758514,
+      "example_accuracy": 0.7835325365205843,
+      "example_confusion_matrix": [
+        [
+          697,
+          174
+        ],
+        [
+          152,
+          483
+        ]
+      ],
+      "token_precision": 0.49617755856966705,
+      "token_recall": 0.48795472918350846,
+      "token_f1": 0.49203179131852454,
+      "token_accuracy": 0.950972640191971,
+      "token_confusion_matrix": [
+        [
+          235706,
+          6129
+        ],
+        [
+          6334,
+          6036
+        ]
+      ],
+      "character_precision": 0.48755679471292857,
+      "character_recall": 0.49719189862754043,
+      "character_f1": 0.49232721016318803,
+      "exact_span_precision": 0.006381620931716656,
+      "exact_span_recall": 0.008305647840531562,
+      "exact_span_f1": 0.007217610970768676,
+      "whitespace_normalized_span_precision": 0.09444798978940651,
+      "whitespace_normalized_span_recall": 0.12758620689655173,
+      "whitespace_normalized_span_f1": 0.10854418775210854,
+      "token_aligned_span_precision": 0.09572431397574985,
+      "token_aligned_span_recall": 0.12942191544434858,
+      "token_aligned_span_f1": 0.11005135730007339,
+      "character_iou": 0.3265477850910055
+    },
+    {
+      "epoch": 6,
+      "loss": 0.03720209514004329,
+      "threshold": 0.3,
+      "example_precision": 0.7472,
+      "example_recall": 0.7354330708661417,
+      "example_f1": 0.7412698412698412,
+      "example_accuracy": 0.7835325365205843,
+      "example_confusion_matrix": [
+        [
+          713,
+          158
+        ],
+        [
+          168,
+          467
+        ]
+      ],
+      "token_precision": 0.49703557312252966,
+      "token_recall": 0.4472918350848828,
+      "token_f1": 0.4708535443792018,
+      "token_accuracy": 0.9510788536810841,
+      "token_confusion_matrix": [
+        [
+          236236,
+          5599
+        ],
+        [
+          6837,
+          5533
+        ]
+      ],
+      "character_precision": 0.4886289067626601,
+      "character_recall": 0.45740461230650425,
+      "character_f1": 0.472501473054435,
+      "exact_span_precision": 0.006858710562414266,
+      "exact_span_recall": 0.008305647840531562,
+      "exact_span_f1": 0.007513148009015778,
+      "whitespace_normalized_span_precision": 0.09465020576131687,
+      "whitespace_normalized_span_recall": 0.11896551724137931,
+      "whitespace_normalized_span_f1": 0.10542398777692896,
+      "token_aligned_span_precision": 0.0953360768175583,
+      "token_aligned_span_recall": 0.11993097497842968,
+      "token_aligned_span_f1": 0.10622850592281238,
+      "character_iou": 0.30933023156445466
+    }
+  ],
+  "best_validation_before_calibration": {
+    "epoch": 5,
+    "loss": 0.051024555625599904,
+    "threshold": 0.3,
+    "example_precision": 0.7351598173515982,
+    "example_recall": 0.7606299212598425,
+    "example_f1": 0.7476780185758514,
+    "example_accuracy": 0.7835325365205843,
+    "example_confusion_matrix": [
+      [
+        697,
+        174
+      ],
+      [
+        152,
+        483
+      ]
+    ],
+    "token_precision": 0.49617755856966705,
+    "token_recall": 0.48795472918350846,
+    "token_f1": 0.49203179131852454,
+    "token_accuracy": 0.950972640191971,
+    "token_confusion_matrix": [
+      [
+        235706,
+        6129
+      ],
+      [
+        6334,
+        6036
+      ]
+    ],
+    "character_precision": 0.48755679471292857,
+    "character_recall": 0.49719189862754043,
+    "character_f1": 0.49232721016318803,
+    "exact_span_precision": 0.006381620931716656,
+    "exact_span_recall": 0.008305647840531562,
+    "exact_span_f1": 0.007217610970768676,
+    "whitespace_normalized_span_precision": 0.09444798978940651,
+    "whitespace_normalized_span_recall": 0.12758620689655173,
+    "whitespace_normalized_span_f1": 0.10854418775210854,
+    "token_aligned_span_precision": 0.09572431397574985,
+    "token_aligned_span_recall": 0.12942191544434858,
+    "token_aligned_span_f1": 0.11005135730007339,
+    "character_iou": 0.3265477850910055
+  },
+  "calibration": {
+    "checkpoint_epoch": 5,
+    "validation_data": {
+      "total": 1506,
+      "retained": 1506,
+      "skipped": {},
+      "context_truncated": 756
+    },
+    "original_threshold": 0.3,
+    "original_validation": {
+      "example_precision": 0.7351598173515982,
+      "example_recall": 0.7606299212598425,
+      "example_f1": 0.7476780185758514,
+      "example_accuracy": 0.7835325365205843,
+      "example_confusion_matrix": [
+        [
+          697,
+          174
+        ],
+        [
+          152,
+          483
+        ]
+      ],
+      "token_precision": 0.49617755856966705,
+      "token_recall": 0.48795472918350846,
+      "token_f1": 0.49203179131852454,
+      "token_accuracy": 0.950972640191971,
+      "token_confusion_matrix": [
+        [
+          235706,
+          6129
+        ],
+        [
+          6334,
+          6036
+        ]
+      ],
+      "character_precision": 0.48755679471292857,
+      "character_recall": 0.49719189862754043,
+      "character_f1": 0.49232721016318803,
+      "exact_span_precision": 0.006381620931716656,
+      "exact_span_recall": 0.008305647840531562,
+      "exact_span_f1": 0.007217610970768676,
+      "whitespace_normalized_span_precision": 0.09444798978940651,
+      "whitespace_normalized_span_recall": 0.12758620689655173,
+      "whitespace_normalized_span_f1": 0.10854418775210854,
+      "token_aligned_span_precision": 0.09572431397574985,
+      "token_aligned_span_recall": 0.12942191544434858,
+      "token_aligned_span_f1": 0.11005135730007339,
+      "character_iou": 0.3265477850910055
+    },
+    "calibrated_validation": {
+      "response_threshold": 0.2505458891391754,
+      "token_threshold": 0.28656840324401855,
+      "example_precision": 0.7267441860465116,
+      "example_recall": 0.7874015748031497,
+      "example_f1": 0.7558578987150416,
+      "example_accuracy": 0.7855245683930943,
+      "example_confusion_matrix": [
+        [
+          683,
+          188
+        ],
+        [
+          135,
+          500
+        ]
+      ],
+      "token_precision": 0.4920225624496374,
+      "token_recall": 0.4936135812449475,
+      "token_f1": 0.49281678773204196,
+      "token_accuracy": 0.9505595877343089,
+      "token_confusion_matrix": [
+        [
+          235531,
+          6304
+        ],
+        [
+          6264,
+          6106
+        ]
+      ],
+      "character_precision": 0.4836255431382826,
+      "character_recall": 0.5020358734950332,
+      "character_f1": 0.4926587728740582,
+      "exact_span_precision": 0.0070063694267515925,
+      "exact_span_recall": 0.009136212624584718,
+      "exact_span_f1": 0.007930785868781542,
+      "whitespace_normalized_span_precision": 0.09554140127388536,
+      "whitespace_normalized_span_recall": 0.12931034482758622,
+      "whitespace_normalized_span_f1": 0.1098901098901099,
+      "token_aligned_span_precision": 0.09681528662420383,
+      "token_aligned_span_recall": 0.13114754098360656,
+      "token_aligned_span_f1": 0.11139611579333089,
+      "character_iou": 0.32683957952468007
+    },
+    "gold_token_oracle": {
+      "example_precision": 1.0,
+      "example_recall": 1.0,
+      "example_f1": 1.0,
+      "example_accuracy": 1.0,
+      "example_confusion_matrix": [
+        [
+          871,
+          0
+        ],
+        [
+          0,
+          635
+        ]
+      ],
+      "token_precision": 1.0,
+      "token_recall": 1.0,
+      "token_f1": 1.0,
+      "token_accuracy": 1.0,
+      "token_confusion_matrix": [
+        [
+          241835,
+          0
+        ],
+        [
+          0,
+          12370
+        ]
+      ],
+      "character_precision": 0.9806040788228207,
+      "character_recall": 1.0,
+      "character_f1": 0.9902070679422678,
+      "exact_span_precision": 0.07333908541846419,
+      "exact_span_recall": 0.07059800664451828,
+      "exact_span_f1": 0.07194244604316546,
+      "whitespace_normalized_span_precision": 0.9861949956859362,
+      "whitespace_normalized_span_recall": 0.9853448275862069,
+      "whitespace_normalized_span_f1": 0.9857697283311772,
+      "token_aligned_span_precision": 1.0,
+      "token_aligned_span_recall": 1.0,
+      "token_aligned_span_f1": 1.0,
+      "character_iou": 0.9806040788228207
+    }
+  },
+  "calibrated_test": {
+    "checkpoint_epoch": 5,
+    "test_data": {
+      "total": 2700,
+      "retained": 2700,
+      "skipped": {},
+      "context_truncated": 1380
+    },
+    "response_threshold": 0.2505458891391754,
+    "token_threshold": 0.28656840324401855,
+    "example_precision": 0.674863387978142,
+    "example_recall": 0.7857900318133616,
+    "example_f1": 0.7261146496815287,
+    "example_accuracy": 0.792962962962963,
+    "example_confusion_matrix": [
+      [
+        1400,
+        357
+      ],
+      [
+        202,
+        741
+      ]
+    ],
+    "token_precision": 0.4887076537013802,
+    "token_recall": 0.4802174400358664,
+    "token_f1": 0.48442534908700324,
+    "token_accuracy": 0.9582790091264668,
+    "token_confusion_matrix": [
+      [
+        410381,
+        8965
+      ],
+      [
+        9275,
+        8569
+      ]
+    ],
+    "character_precision": 0.47540791585161585,
+    "character_recall": 0.4758984581110395,
+    "character_f1": 0.4756530605069789,
+    "exact_span_precision": 0.006882591093117409,
+    "exact_span_recall": 0.01120632827949901,
+    "exact_span_f1": 0.00852771507399047,
+    "whitespace_normalized_span_precision": 0.08380566801619434,
+    "whitespace_normalized_span_recall": 0.14052953156822812,
+    "whitespace_normalized_span_f1": 0.10499619579000763,
+    "token_aligned_span_precision": 0.08421052631578947,
+    "token_aligned_span_recall": 0.14120841819416158,
+    "token_aligned_span_f1": 0.10550342378899315,
+    "character_iou": 0.3120372719514727
+  },
+  "inference_ablation": null
+}
