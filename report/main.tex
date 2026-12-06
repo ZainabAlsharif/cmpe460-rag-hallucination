@@ -1221,8 +1221,7 @@ domain shifts or transitions from GPT-4 labels to human annotations?
 
 Large judges like Lynx already do this kind of job well, with 70B parameters \cite{ravi2024lynx}, but I wondered how
 a model with one-two billion parameter size would fare in being tasked with being a decent judge. So I worked with
-Qwen3-1.7B and Llama-3.2-1B-Instruct and trained them both with the same kind of data. Below is the total image of
-what I have done (Figure~\ref{fig:p3-architecture}). The remaining section walks you through it.
+Qwen3-1.7B and Llama-3.2-1B-Instruct and trained them both with the same kind of data. Below is the overview of what I have done (Figure~\ref{fig:p3-architecture}). The remaining section walks you through it.
 
 \begin{figure}[!htbp]
     \centering
@@ -1234,8 +1233,7 @@ what I have done (Figure~\ref{fig:p3-architecture}). The remaining section walks
 
 \subsection{Input prompt}
 
-When the given user's query example consists of all retrieved content, questions and responses, I will apply a fixed
-prompt:
+Since each example consists of the retrieved content, the question and the response, I apply a fixed prompt:
 
 \begin{quote}\small\ttfamily
 You are checking an answer produced by a retrieval-augmented generation (RAG) system.\\[2pt]
@@ -1317,8 +1315,7 @@ the SwiGLU form \cite{shazeer2020glu}:
     \mathrm{MLP}(x) = W_{\text{down}}\big(\mathrm{SiLU}(W_{\text{gate}}\,x) \odot W_{\text{up}}\,x\big)
 \end{equation}
 The gate branch decides how much of the up branch passes through. Both the attention part and the MLP part have a
-residual connection, so each one adds their output to their input. Input token is sent via MLP. It then gets its
-output along with the output from attention added to their input.
+residual connection, so each one adds their output to their input.
 
 \paragraph{Output head and verbaliser.} After the last layer there is a final RMSNorm and the output head, which gives
 a score to every token in the vocabulary. I did not add a new classification layer. Instead I keep only two scores at
@@ -1480,7 +1477,7 @@ the two models on RAGBench (0.874 and 0.872), which further suggests it is not a
         Qwen3-1.7B & zero-shot on RAGBench & 0.875 & 0.006 & 0.470 & 0.671 \\
         Qwen3-1.7B & zero-shot on TRIVIA+ & 0.640 & 0.025 & 0.402 & 0.540 \\
     \end{tabular}}
-    \caption[Person 3 results]{Test results of the LoRA-fine-tuned LLM judges. F1, precision and recall refer to the hallucinated class.}
+    \caption[Person 3 results]{Test results of the LoRA-fine-tuned LLM judges. F1 refers to the hallucinated class.}
     \label{tab:person3-results}
 \end{table}
 
@@ -1616,8 +1613,7 @@ results.
 indication, meaning an AUROC value greater than 0.5, but rarely they gave ``No'' as an answer. However, when
 approximately 1\% of the weights became trainable, the same models began to pick up on 34--68\% of the
 hallucinations. The level varied depending on the model and the testing data. A significant portion of this skill,
-then, is contained within the initial pretrained modules; the small adapter suffices to bring into existence the
-capacity for practical determination on the same subject. Caveat being, my experiments using prompts with models
+then, is contained within the initial pretrained modules; the small adapter suffices to turn it into a practical decision. Caveat being, my experiments using prompts with models
 initially configured do not incorporate their unique chat templates but adopt the same plain prompt used in training.
 Incorporating such a tool might slightly boost the zero-shot judges. TRIVIA+'s studies indicate that an LLM judge
 informed by cues represents a strong starting point \cite{chen2026trivia}, but those judges were implemented on a
