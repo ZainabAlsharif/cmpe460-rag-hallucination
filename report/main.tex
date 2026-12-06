@@ -89,17 +89,18 @@ an answer at face value can end up citing a case that says something else, or on
 
 The retrieved context gives a practical definition of the problem: a RAG response is hallucinated if it contains
 a claim that the context does not support. Research on summarisation separates two kinds
-\cite{maynez2020faithfulness}. An intrinsic hallucination conflicts with the source. An extrinsic hallucination
-adds information that the source cannot confirm, even when that information is true. Assume a car manual says
-the battery warranty lasts 8 years. An answer that says 10 years contradicts the manual. An answer that says
-8 years and adds that any dealer will replace the battery free of charge makes a claim the manual never makes.
-A detector should flag both, because the user cannot match either claim with the retrieved document. RAGTruth
-uses the same split under the names \emph{conflict} and \emph{baseless information} \cite{niu2024ragtruth}.
+\cite{maynez2020faithfulness}. An intrinsic hallucination conflicts with the source. An extrinsic hallucination makes
+a claim the source does not mention, which may still be factual. Imagine a car manual says that the warranty
+period on the battery extends 8 years. An output can contravene this by claiming that the warranty lasts
+10 years, or it can say 8 years and further state that any dealer will change it free of charge, which the manual
+never mentions. RAGTruth presents similar cases with the terms \emph{conflict} and \emph{baseless information}
+\cite{niu2024ragtruth}.
 
-We treat hallucination detection as a supervised classification problem. The retrieved context, the user's
-question and the generated response make up the input. The output is a label at one of two levels. A
-response-level detector makes one binary decision about the entire response. A span-level detector labels each
-token of the answer, so it can point to the specific words that lack support. In a deployed system, the detector
+The process of detecting the hallucination remains supervised. The input comprises a context which is retrieved,
+along with the user's question and the response produced from it. Detection can further segregate into two ways:
+a response-level or a span-level mechanism. An entire response is under consideration in a response-level
+detector, while a span-level approach detects hallucination word for word. Hence the span-level approach has more
+specificity. In a deployed system, the detector
 runs after the generator and before the user sees the answer. When it fires, the system can regenerate the
 answer, display a warning or pass the question to a person. Since it checks every response, the detector has to
 be accurate and inexpensive at the same time.
