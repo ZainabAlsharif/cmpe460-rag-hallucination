@@ -295,16 +295,706 @@ FaithDial & Baseline: overlap & Surface features only & 0.561 & 0.561 & 0.561 & 
 \chapter{Abdulrahman Alsharif}
 
 \section{Methodology}
-\textit{... The methodology used in this study ...}
+
+The researchers decided to study whether long-context transformer-based encoder models could spot hallucinations inside RAG systems at the token and span level. This is distinct from response-level classification, which determines if a whole response contains any hallucinations. Instead, the task is to pinpoint which parts of a generated response are not supported by or actually go against the given context.
+
+The study followed a well-defined process: dataset and label preparation, model fine-tuning and threshold optimization and finally, performance evaluation. Two transformer architectures (ModernBERT-base and Longformer-base-4096) were individually applied to two datasets (RAGTruth and PsiloQA), leading to a total of four primary training experiments.
+
+\subsection{Dataset selection}
+
+The chosen datasets both suited span-level hallucination detection and provided character-level hallucination annotations.
+
+\subsubsection{RAGTruth}
+
+RAGTruth is a resource focused on measuring grounding and hallucination in RAG systems, boasting roughly 18,000 LLM-produced responses covering tasks like QA, summarisation and data-to-text generation. Manual annotations of hallucinated spans allow models to learn what precisely in a response is not based on the evidence provided in the context. \cite{ragtruth2024}
+
+The variant of RAGTruth used in this study was obtained from Hugging Face and provided 15,090 training examples plus 2,700 test examples. Since the data does not offer a separate validation set, roughly 10\% of the training context groups were set aside as validation examples. Furthermore, responses with identical contexts were assigned to the same partition to curtail unwanted data leakage across training and validation.
+
+This divided the set into 13,584 training, 1,506 validation and 2,700 test examples.
+
+\subsubsection{PsiloQA}
+
+PsiloQA is a multilingual dataset crafted for span-level hallucination detection drawing on Wikipedia articles as reference context, comprising of generations annotated with hallucinated spans spanning 14 languages. \cite{psiloqa2025}
+
+To be consistent with RAGTruth and model choices, only the English-language examples from PsiloQA were retained. Its original training, validation and test partitions remained intact.
+
+Uniquely, while RAGTruth features human annotations, PsiloQA uses LLMs to automatically generate annotations. The combination of datasets ensures the researchers evaluated the models on varied annotation strategies and diverse hallucination distributions and behaviours.
+
+\subsection{Data preparation}
+
+Both datasets were transformed into an identical, 4-component schema:
+
+\begin{itemize}
+
+\item Retrieved context
+
+\item Input question or task instruction
+
+\item LLM-generated response
+
+\item Character-level hallucination annotations.
+
+\end{itemize}
+
+Input sentences were formulated by concatenating question, context and generated response tokens as appropriate for the respective model architecture's input format.
+
+For main experiments, a specific maximum sequence length of 4096 tokens was selected. If an input became too lengthy, the provided context was abbreviated while preserving the question plus the entirety of the generated response. This allowed all generated response tokens to retain their connection to the hallucination annotations.
+
+Examples lacking valid answer tokens were systematically ignored and recorded. In the Longformer, PsiloQA trial, one training instance where the positive annotation could not be successfully aligned with any answer token was also excluded from that run and logged. Any offsets considered invalid were treated as errors during text processing and were never silently fixed.
+
+\subsubsection{Annotation to label alignment}
+
+Both datasets feature hallucinations marked with character boundary level annotations. Hence, these annotations needed to be transformed to token boundary level labels using offset mappings from tokenization.
+
+A binary label marked each answer token as hallucinated if its character interval overlapped with an annotated hallucinated span.
+
+\begin{equation}
+y_i =
+\begin{cases}
+1, & \text{if token } i \text{ overlaps a hallucinated span}, \\
+0, & \text{otherwise}.
+\end{cases}
+\end{equation}
+
+Tokens belonging to the question, context, special tokens or padding received the label -100. Tokens with empty character offsets were also ignored. These labels were disregarded in loss calculation.
+
+The model can thus consider question and retrieved content while its supervised focus remains purely on generated response data.
+
+Before starting my training, I set it to print some sample annotated outputs with the positive answer tokens so that I could inspect if the character-to-token alignment looked correct with my preprocessing pipeline.
+
+\subsection{Model Architectures}
+
+The choice of pretrained encoder-only transformer architectures was limited, due to the need to handle long input sequences. I selected two architectures that are made for this purpose. Both were initialised with their natural pretrained checkpoints, not some previous fine-tuned hallucination detection ones.
+
+\subsubsection{ModernBERT-base}
+
+ModernBERT is a transformer-based bidirectional encoder aimed at making the popular BERT more efficient for longer contexts. ModernBERT-base has 149 million parameters and supports inputs of up to 8192 tokens. \cite{modernbert2025}
+
+The attention layers of ModernBERT alternate between local attention (focusing on nearby token relationships) and global attention to capture longer-span information. Global attention is used every third layer.
+
+I chose it also because I saw it used in LettuceDetect where an encoder-based token classification proved to be a good approach to solve RAG hallucination detection. \cite{lettucedetect2025}
+
+\subsubsection{Longformer-base-4096}
+
+Longformer is a transformer-based model that can handle long documents through its sparse attention mechanism, combining sliding-window local attention with additional global attention on selected tokens. \cite{longformer2020}
+
+I chose the Longformer-base-4096 model as the maximum length (4096 tokens) is sufficient for the inputs in these experiments. I used the standard configuration by giving global attention to the first, classification token and let all the other token benefit from Local attention.
+
+I chose Longformer as a good candidate to discover if its alternative attention mechanism could be beneficial for finding hallucinated spans in long contexts.
+
+\subsubsection{Token Classification Head}
+
+Both pretrained architecture models were topped with a new initialised token classification head (layer) that projects the tokens hidden representations to a dimension of 2 (corresponding to a no\_hallucination and hallucination class/logits).
+
+The probability was outputted after applying softmax transformation.
+
+\begin{equation}
+P(y_i = k \mid x) =
+\frac{\exp(z_{i,k})}
+{\sum_{j=0}^{1}\exp(z_{i,j})}
+\end{equation}
+
+where $z_{i,k}$ represents the output logit of token $i$ for class $k$.
+
+The finetuning process considered all trainable parameters of the pretrained encoder and of the classification head.
+
+\subsection{Training Configuration}
+
+The two architectures with their two datasets combinations had each a separate finetuning started within the same PyTorch training pipeline, built on Hugging Face transformers library.
+
+To reduce experimental confounds and try for a more comparable finetuning on the architectures I tried to keep the hyper-parameters equal in the 4 experiments.
+
+\begin{table}[htbp]
+\centering
+\caption{Training hyperparameters for the main experiments}
+\label{tab:abdulrahman_hyperparameters}
+\begin{tabular}{lc}
+\hline
+\textbf{Hyperparameter} & \textbf{Value} \\
+\hline
+Training epochs & 6 \\
+Maximum sequence length & 4096 \\
+Effective batch size & 8 \\
+Learning rate & $1 \times 10^{-5}$ \\
+Optimizer & AdamW \\
+Weight decay & 0.01 \\
+Warmup ratio & 0.1 \\
+Gradient clipping norm & 1.0 \\
+Positive class weight & 1.0 \\
+Random seed & 42 \\
+Gradient checkpointing & Enabled \\
+Mixed precision & Enabled \\
+\hline
+\end{tabular}
+\end{table}
+
+A cross-entropy loss function was chosen due to suitability for multinomial classification of tokens. The loss was calculated only for the valid answer tokens. I also made use of a linear learning rate schedule with a 10\% warm up period for a softer start of the training loop.
+
+\begin{equation}
+\mathcal{L} =
+-\frac{1}{|\mathcal{A}|}
+\sum_{i \in \mathcal{A}}
+\log P(y_i \mid x)
+\end{equation}
+
+where $\mathcal{A}$ represents the set of valid generated-answer tokens and $y_i$ represents the ground-truth label of token $i$.
+
+To conserve GPU memory it used gradient accumulation to simulate large batch sizes, mixed-precision computation (BF16 when supported, otherwise FP16) during training and gradient checkpointing whenever supported.
+
+I ran experiments on my NVIDIA GeForce RTX 3060 Laptop GPU with 6 GB VRAM and a Kaggle provided GPU (Tesla T4). In my laptop, I used a physical batch size of 1 with gradient accumulations step 8. In Kaggle, a physical batch size of 4 with gradient accumulations step of 2 to achieve an effective batch size of 8.
+
+Training loss, validation metrics, learning rate, GPU memory consumption and finally checkpointing models was organised by my training pipeline and the experiment tracking platform Weights \& Biases.
+
+\subsection{Model Selection and Threshold Optimization}
+
+I evaluated the performance of model on validation set after each training epoch and kept the checkpoint with the highest response-level F1 score. Initially I experimented and evaluated classification thresholds values of around 0.3-0.9 during training. After the training I implemented a threshold optimization, method for best decision thresholds against the validation and maximise the F1 score.
+
+According to these thresholds, a token is classified as hallucinated if its probability of being part of a hallucination is equal to or greater than the respective threshold.
+
+\begin{equation}
+\hat{y}_i =
+\begin{cases}
+1, & P(y_i=1 \mid x) \geq \tau, \\
+0, & \text{otherwise}.
+\end{cases}
+\end{equation}
+
+Detection of hallucinations and the localization of hallucinated spans are two different goals that do not align completely; as such the optimization for response-level classification and the token-level classification have different thresholds. The optimal threshold for token-level classification may be higher or lower than the response-level threshold. Threshold optimization and model selection are based on validation datasets only, with test datasets reserved for final evaluation.
+
+\subsection{Metrics for Evaluating Models}
+
+To evaluate its performance in the detection and localization tasks of hallucinations, the models are evaluated from multiple levels: Response-level model, token-level evaluation, character level and span level
+
+\begin{itemize}
+
+\item Response-level model: A response is classified as hallucinated if at least one valid answer token has a hallucination probability equal to or greater than the response-level threshold.
+
+\item Token-level evaluation: Here on a token level the models prediction and ground-truth binary labels for whether a token was a hallucinated token or not are compared.
+
+\item Character level: Predicted hallucinated character positions are compared with the original annotated hallucinated character positions.
+
+\item Span-level Evaluation: Comparisons are made between the predicted hallucination spans from each model to the existing annotations. Considerations included matching (strict exact matching approach, whitespace normalized or token-alignment).
+
+\end{itemize}
+
+Accuracy, recall, precision and F1 score are reported where applicable. Recall, precision and F1 score are calculated for the hallucinated (positive) class, with counts accumulated across the evaluation set. The independent span-detector metrics implementation was used rather than the shared group function. Consecutive positive token offsets are merged into predicted spans, and exact, whitespace-normalized and token-aligned span matches are evaluated separately. Accuracy is not the prime focus but F1 score for evaluation because of the prevalence of class imbalances typical for datasets intended to detect hallucinations. Recall and precision at the token level are important considerations in assessing how well the model locates hallucinated information. Similarly, the Character-level and hence F1 score at character-level can provide insights into how effectively these models pinpoint hallucinations. Besides these the Intersection over Union at Character level can inform the overlap of hallucinated segment of output between prediction and annotation.
+
+\begin{equation}
+Accuracy = \frac{TP + TN}{TP + TN + FP + FN}
+\end{equation}
+
+\begin{equation}
+Precision = \frac{TP}{TP + FP}
+\end{equation}
+
+\begin{equation}
+Recall = \frac{TP}{TP + FN}
+\end{equation}
+
+\begin{equation}
+F1 = \frac{2 \times Precision \times Recall}
+{Precision + Recall}
+\end{equation}
+
+where $TP$, $TN$, $FP$, and $FN$ represent true positives, true negatives, false positives, and false negatives, respectively.
+
+\begin{equation}
+IoU = \frac{|G \cap P|}{|G \cup P|}
+\end{equation}
+
+where $G$ represents the ground-truth hallucinated character positions and $P$ represents the predicted positions.
+
+\subsection{Context - Length Ablation}
+
+A context length ablation experiment was conducted to assess how important long-context processing is for hallucination detection. The 4 chosen checkpoints were used for model evaluation under two conditions: the original retrieved context budget within the 4096-token input sequence, and retrieved context limited to 512 tokens within the same maximum input length. The rest (the question, the whole generated response, the original annotations and the calibrated thresholds) was kept unchanged. On a constrained version of the retrieved context in RAGTruth, an independent ModernBERT model was also fine-tuned and calibrated to identify the impact of matching the context length during training and inference, with 512 tokens as the context limit.
 
 \section{Experiments \& Findings}
-\textit{... The results of this study ...}
+
+\subsection{Overview of Experiments}
+
+In detection of hallucinations with long context model two models i.e. ModernBERT-base and Longformer-base-4096 have been explored independently. Both were fine-tuned both on RAGTruth Dataset as well on only the Subset English dataset of PsiloQA and therefore 4 such experiments carried out combining a dataset and architecture. In the context-size reduction, an experiment was also added in which the modern-BERT model, when trained on the same data, is restrained in retrieved input size length to 512 tokens to investigate if the training on the same constrained environment like the conditions while performing inference would help get rid of the performance degeneration if when it is switched to low retrieve length, it matches the context-length budget of its previous model in that specific situation. All five mentioned models were individually trained for 6 epochs using an effective batch size of eight at a learning rate set at 0.00001, setting their highest input sequence lengths at 4096 tokens. The checkpoint having attained the highest response-level validation F1 score during training was retained and subsequently calibrated on the validation dataset. Four experiments were conducted on an NVIDIA GeForce RTX 3060 Laptop GPU with 6 GB dedicated VRAM, whereas Longformer--PsiloQA was performed on Kaggle with access to an NVIDIA Tesla T4 GPU. With Weights \& Biases (W\&B), model configurations, model checkpoints, training updates and evaluation statistics were recorded.
+
+\subsection{Dataset Statistics}
+
+Of the 16,115 responses for Longformer in the English PsiloQA training set, one training example (approximately 0.0062\%) was excluded during preprocessing due to its annotated hallucination span consisting solely of a whitespace character that could not be mapped to any token.
+
+No validation or test examples were excluded. The ModernBERT experiment with access to restricted-context was conducted on the same RAGTruth training, validation and test samples that the original RAGTruth experiment was run on. Due to it having a standard input budget of 4096 tokens, context in two of the Longformer-PsiloQA training examples shortened. No context was shortened under the budget constraint for the main four validation or test sets.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Dataset sizes used in the experiments.}
+    \label{tab:individual_dataset_statistics}
+    \begin{tabular}{lrrr}
+        \hline
+        \textbf{Dataset / Model} &
+        \textbf{Train} &
+        \textbf{Validation} &
+        \textbf{Test} \\
+        \hline
+        RAGTruth (both models)
+        & 13,584 & 1,506 & 2,700 \\
+        PsiloQA (ModernBERT)
+        & 16,115 & 890 & 1,098 \\
+        PsiloQA (Longformer)
+        & 16,114 & 890 & 1,098 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsection{Training performance}
+
+All five training experiments successfully concluded.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Selected model checkpoints before threshold
+    calibration. F1-scores are expressed as percentages.}
+    \label{tab:individual_checkpoint_selection}
+    \begin{tabular}{llrr}
+        \hline
+        \textbf{Model} &
+        \textbf{Dataset} &
+        \textbf{Epoch} &
+        \textbf{Response F1} \\
+        \hline
+        ModernBERT & RAGTruth & 6 & 75.76 \\
+        Longformer & RAGTruth & 4 & 68.57 \\
+        ModernBERT & PsiloQA & 2 & 99.14 \\
+        Longformer & PsiloQA & 1 & 98.73 \\
+        ModernBERT (512) & RAGTruth & 5 & 74.77 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+The optimal checkpoint varied among datasets and architectures. Both PsiloQA experiments reached their peak validation response-level F1-score during the initial phases of training, with ModernBERT selecting the second epoch and Longformer selecting the first. In contrast, the RAGTruth experiments generally necessitated a greater number of training epochs before achieving their highest validation response-level F1-score.
+
+Despite continuous decrease in training loss across experiments, validation performance did not always reflect a consistent improvement. For instance, the training loss of Longformer-PsiloQA decreased by around 50\%, from 0.5442 in the first epoch to 0.2723 in the sixth epoch; yet, it obtained its highest validated response-level F1-score in the first epoch.
+
+This observation suggests that a lower training loss did not necessarily translate into better generalization, thus highlighting the significance of checkpoint selection based on validation performance.
+
+\subsection{Threshold Calibration}
+
+Subsequent to training, the selected checkpoints underwent decision threshold calibration using their respective validation sets. Thresholds were separately optimized for response-level and token-level classification, the rationale considering that detecting hallucinations within a response involves a different objective compared with pinpointing the exact hallucinated tokens.
+
+The calibrated thresholds were fixedly implemented during subsequent held-out test evaluation inference ablation; no optimization of thresholds was performed utilizing the test sets. Threshold calibration resulted in improvements to the validation response-level and token-level F1-scores across all five experiments, ranging from approximately 0.06 to 1.51 percentage points. The largest token-level improvement was for ModernBERT trained on PsiloQA, where token-level F1 grew from 78.92\% to 80.43\%.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Optimized decision thresholds obtained from
+    the validation sets.}
+    \label{tab:individual_thresholds}
+    \begin{tabular}{llrr}
+        \hline
+        \textbf{Model} &
+        \textbf{Dataset} &
+        \textbf{Response} &
+        \textbf{Token} \\
+        \hline
+        ModernBERT & RAGTruth & 0.2557 & 0.2555 \\
+        Longformer & RAGTruth & 0.3223 & 0.3235 \\
+        ModernBERT & PsiloQA & 0.3252 & 0.5124 \\
+        Longformer & PsiloQA & 0.2313 & 0.4853 \\
+        ModernBERT (512) & RAGTruth & 0.2505 & 0.2866 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Validation results following threshold
+    calibration. All metrics are expressed as percentages.}
+    \label{tab:individual_validation_results}
+    \begin{tabular}{llrrrr}
+        \hline
+        \textbf{Model} &
+        \textbf{Dataset} &
+        \textbf{Acc.} &
+        \textbf{R-F1} &
+        \textbf{T-F1} &
+        \textbf{C-F1} \\
+        \hline
+        ModernBERT & RAGTruth
+        & 79.75 & 76.00 & 50.86 & 51.04 \\
+        Longformer & RAGTruth
+        & 72.58 & 69.11 & 38.00 & 38.00 \\
+        ModernBERT & PsiloQA
+        & 98.43 & 99.20 & 80.43 & 80.06 \\
+        Longformer & PsiloQA
+        & 98.20 & 99.08 & 79.03 & 79.29 \\
+        ModernBERT (512) & RAGTruth
+        & 78.55 & 75.59 & 49.28 & 49.27 \\
+        \hline
+    \end{tabular}
+
+    \medskip
+    \footnotesize
+    Acc.: response-level accuracy;
+    R-F1: response-level F1;
+    T-F1: token-level F1;
+    C-F1: character-level F1.
+\end{table}
+
+Similarly, Longformer trained on PsiloQA witnessed an increase in token-level precision from 65.42\% to 70.97\%, boosting its token-level F1-score from 78.04\% to 79.03\%.
+
+\subsection{Held-Out Test Evaluation}
+
+Testing was carried out with RAGTruth and PsiloQA held-out test sets without updating the parameters or reoptimizing decision thresholds.
+
+The performance of ModernBERT on both datasets, as measured by response-level, token-level and character-level F1-scores, surpassed that of Longformer.
+
+On RAGTruth, ModernBERT attained a response-level accuracy of 80.85\%, an F1-score of 73.80\% and a token-level F1 of 52.89\%. In comparison, Longformer achieved 72.07\%, 65.73\% and 36.70\%, respectively. There was a more striking differentiation of the architecture when measured at token level where ModernBERT led with approximately 16.18 percentage points.
+
+On PsiloQA tests, the F1-scores of both models were considerably higher. ModernBERT obtained a token-level F1-score of 77.68\% and Longformer obtained 75.70\%, indicating that the gap was much smaller than on RAGTruth.
+
+While models performed relatively strong in identifying the response level, the ability of pinpointing a complete hallucination was limited. Token aligned span-level F1-scores varied somewhere in the range from 5.88\% to 18.34\% on the four major respective experiments.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Final held-out test performance.
+    All metrics are expressed as percentages.}
+    \label{tab:individual_test_results}
+    \begin{tabular}{llrrrrr}
+        \hline
+        \textbf{Model} &
+        \textbf{Dataset} &
+        \textbf{Acc.} &
+        \textbf{R-F1} &
+        \textbf{T-F1} &
+        \textbf{C-F1} &
+        \textbf{S-F1} \\
+        \hline
+        ModernBERT & RAGTruth
+        & 80.85 & 73.80 & 52.89 & 51.70 & 10.40 \\
+        Longformer & RAGTruth
+        & 72.07 & 65.73 & 36.70 & 35.89 & 5.88 \\
+        ModernBERT & PsiloQA
+        & 97.18 & 98.55 & 77.68 & 77.45 & 18.34 \\
+        Longformer & PsiloQA
+        & 96.81 & 98.37 & 75.70 & 75.75 & 16.70 \\
+        ModernBERT (512) & RAGTruth
+        & 79.30 & 72.61 & 48.44 & 47.57 & 10.55 \\
+        \hline
+    \end{tabular}
+
+    \medskip
+    \footnotesize
+    Acc.: response-level accuracy;
+    R-F1: response-level F1;
+    T-F1: token-level F1;
+    C-F1: character-level F1;
+    S-F1: token-aligned span-level F1.
+\end{table}
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Token-level precision, recall, and F1-score
+    on the held-out test sets (\%).}
+    \label{tab:individual_token_precision_recall}
+    \begin{tabular}{llrrr}
+        \hline
+        \textbf{Model} &
+        \textbf{Dataset} &
+        \textbf{Precision} &
+        \textbf{Recall} &
+        \textbf{F1} \\
+        \hline
+        ModernBERT & RAGTruth
+        & 53.67 & 52.12 & 52.89 \\
+        Longformer & RAGTruth
+        & 30.52 & 46.02 & 36.70 \\
+        ModernBERT & PsiloQA
+        & 68.18 & 90.26 & 77.68 \\
+        Longformer & PsiloQA
+        & 66.11 & 88.55 & 75.70 \\
+        ModernBERT (512) & RAGTruth
+        & 48.87 & 48.02 & 48.44 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsection{Inference Context-Length Ablation}
+
+An ablation study on the impact of the amount of retrieved context on detection quality was also conducted.
+
+The models were tested under two conditions:
+
+\begin{itemize}
+
+\item The full retrieved context, subject to the maximum total input sequence length of 4096 tokens.
+
+\item The retrieved context being chopped at 512 tokens while the provided question and response were kept and unchanged.
+
+\end{itemize}
+
+The chosen models and settings were completely identical for both cases and thus only the limit on context during inference was tested for the trained checkpoints.
+
+Both validation and test set results were analysed and on average, half of the RAGTruth examples were cut which resulted in being impacted by a shorter context, compared to under two percent of samples from PsiloQA.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Proportion of examples affected by the
+    512-token context restriction.}
+    \label{tab:individual_affected_examples}
+    \begin{tabular}{llrr}
+        \hline
+        \textbf{Model} &
+        \textbf{Dataset} &
+        \textbf{Validation} &
+        \textbf{Test} \\
+        \hline
+        ModernBERT & RAGTruth
+        & 756 (50.20\%) & 1,380 (51.11\%) \\
+        Longformer & RAGTruth
+        & 756 (50.20\%) & 1,374 (50.89\%) \\
+        ModernBERT & PsiloQA
+        & 9 (1.01\%) & 21 (1.91\%) \\
+        Longformer & PsiloQA
+        & 9 (1.01\%) & 21 (1.91\%) \\
+        \hline
+    \end{tabular}
+\end{table}
+
+This follows exactly the same behaviour in case on the test sets, on which the biggest degradation was experienced by the ModernBERT trained on RAGTruth (token-level F1 score dropped to 33.77\% from 52.89\%). When it comes to character-level the results are much similar, starting with 51.70\%, reaching 32.53\%.
+
+Longformer trained on RAGTruth lost a mere 0.23 percentage points in token-level F1 score, whereas its response-level F1 score increased by 0.91 percentage points on the test set (on the validation set it dropped instead).
+
+Neither of the models showed such results for PsiloQA on which there are hardly any examples in total whose context is restricted. Those two models have nearly no changes in their performances as soon their contexts are cut.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Validation performance changes after
+    restricting the retrieved context to 512 tokens
+    (percentage points).}
+    \label{tab:individual_validation_ablation}
+    \begin{tabular}{llrrr}
+        \hline
+        \textbf{Model} &
+        \textbf{Dataset} &
+        $\Delta$\textbf{R-F1} &
+        $\Delta$\textbf{T-F1} &
+        $\Delta$\textbf{C-F1} \\
+        \hline
+        ModernBERT & RAGTruth
+        & -5.05 & -18.15 & -19.25 \\
+        Longformer & RAGTruth
+        & -1.30 & -0.17 & -0.27 \\
+        ModernBERT & PsiloQA
+        & 0.00 & +0.01 & +0.01 \\
+        Longformer & PsiloQA
+        & 0.00 & +0.01 & +0.00 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Test performance changes after restricting
+    the retrieved context to 512 tokens
+    (percentage points).}
+    \label{tab:individual_test_ablation}
+    \begin{tabular}{llrrr}
+        \hline
+        \textbf{Model} &
+        \textbf{Dataset} &
+        $\Delta$\textbf{R-F1} &
+        $\Delta$\textbf{T-F1} &
+        $\Delta$\textbf{C-F1} \\
+        \hline
+        ModernBERT & RAGTruth
+        & -5.80 & -19.12 & -19.18 \\
+        Longformer & RAGTruth
+        & +0.91 & -0.23 & -0.25 \\
+        ModernBERT & PsiloQA
+        & 0.00 & -0.01 & -0.02 \\
+        Longformer & PsiloQA
+        & 0.00 & +0.02 & +0.00 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsection{Evaluation of Context-Affected Examples}
+
+Additional evaluation was performed on just the examples where retrieved context was actually shortened by the 512-token limit, so that the effect would not be obscured by examples that were already short enough without cutting.
+
+ModernBERT on RAGTruth shows even greater degradation on affected examples. Its F1 score on the token level drops from 48.24\% to 25.19\%. The character-level F1 score drops similarly (from 48.04\% to 24.77\%).
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Token-level F1-score on affected test
+    examples only (\%).}
+    \label{tab:individual_affected_test_results}
+    \begin{tabular}{llrrr}
+        \hline
+        \textbf{Model} &
+        \textbf{Dataset} &
+        \textbf{Full} &
+        \textbf{512} &
+        \textbf{Change} \\
+        \hline
+        ModernBERT & RAGTruth
+        & 48.24 & 25.19 & -23.05 \\
+        Longformer & RAGTruth
+        & 35.36 & 34.96 & -0.41 \\
+        ModernBERT & PsiloQA
+        & 67.92 & 67.67 & -0.25 \\
+        Longformer & PsiloQA
+        & 67.55 & 67.83 & +0.28 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+This should be taken with all due concern and caution as the chopped part with PsiloQA is negligible.
+
+\subsection{Restricted-Context Training and Evaluation}
+
+Another ModernBERT model was fine-tuned on RAGTruth with the retrieved context limited to 512 tokens. Three cases were compared.
+
+Those are full retrieved context in train and test, full context in train but restricted context in test, and restricted context in both. Restricting context on test caused a performance drop in token-level F1 score to 33.77\% from 52.89\%, but when retrained in that way and calibrated on the restricted-context validation set, the test token-level score rises to 48.44\%, while the token-aligned span-level score rises from 10.40\% in the full-context condition to 10.55\% in the restricted-training-and-test condition.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Training and inference context-length
+    comparison for ModernBERT on RAGTruth (\%).}
+    \label{tab:individual_training_ablation}
+    \begin{tabular}{lrrr}
+        \hline
+        \textbf{Metric} &
+        \textbf{Full/Full} &
+        \textbf{Full/512} &
+        \textbf{512/512} \\
+        \hline
+        Response accuracy & 80.85 & 71.96 & 79.30 \\
+        Response precision & 70.68 & 56.54 & 67.49 \\
+        Response recall & 77.20 & 85.26 & 78.58 \\
+        Response F1 & 73.80 & 67.99 & 72.61 \\
+        Token precision & 53.67 & 23.76 & 48.87 \\
+        Token recall & 52.12 & 58.38 & 48.02 \\
+        Token F1 & 52.89 & 33.77 & 48.44 \\
+        Character F1 & 51.70 & 32.53 & 47.57 \\
+        Token-aligned span F1 & 10.40 & 7.18 & 10.55 \\
+        Character IoU & 34.86 & 19.42 & 31.20 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\begin{equation}
+    \text{Recovery} =
+    \frac{F_{512/512} - F_{Full/512}}
+    {F_{Full/Full} - F_{Full/512}}
+    \times 100
+\end{equation}
+
+\begin{equation}
+    \text{Recovery} =
+    \frac{48.44 - 33.77}{52.89 - 33.77}
+    \times 100
+    \approx 76.8\%
+\end{equation}
 
 \section{Discussion}
-\textit{... The discussion for the results ...}
+
+\subsection{Comparison of Model Architectures}
+
+Comparison between Longformer and ModernBERT shows that ModernBERT outperforms Longformer on both datasets in terms of F1 at all three levels (response-, token- and character-level). The difference when used on RAGTruth, when compared to the 36.70\% by the Longformer, comes as about 16.18 percentage point, giving it a 52.89\% of token-level F1.
+
+This observation leads to the hypothesis that ModernBERT's advanced architectural design and pretraining strategy may provide superior contextual representations, essential for differentiating accurate content from hallucinated information. However, due to its holistic nature, these experiments fail to disentangle the impact of architectural design, pretraining data, tokenizer behaviour and optimization settings, making it impossible to attribute the performance advantage to a specific architectural component. ModernBERT displayed stronger performance in full context settings, Longformer proved to be more resistant on hallucination detection when its context was further restricted in the inference on RAGTruth. These results suggest that predictive performance and robustness to the modification of the input context constitute distinct properties for models solving the hallucination detection task.
+
+\subsection{Influence of Dataset Characteristics}
+
+The models achieved higher response-level and token-level F1-scores on PsiloQA, compared to RAGTruth. However, the higher scores on PsiloQA should not be interpreted directly as evidence of more robust hallucination detection. The two differ from each other in terms of annotation peculiarities, output distributions, length of context and class balance. PsiloQA was heavily class imbalanced, having 1,057 out of the total 1,098 English test responses that contain at least one annotated hallucination while only 41 responses were considered non-hallucinated. Therefore, were a naive classifier predicting that every response is a hallucination run over the test set, an accuracy of approximately 96.27\% along with an F1 score of about 98.10\% would be achieved for the positive class, being close to the response-level results displayed by both trained models on PsiloQA. While ModernBERT reached a response-level F1-score as high as 98.55\% and Longformer 98.37\%, they have to be seen in the light of the class distribution. The response-level confusion matrices shed some further light on this. 13 of the 41 non-hallucinated test responses are classified as such by ModernBERT. Longformer achieves 9 such matches. Both models correctly detect 1,054 of the 1,057 hallucinated responses, expressing high sensitivity and low specificity. Evaluation on the token- and character-level provides more meaningful measure of models' ability to distinguish amongst hallucinated content and content that was grounded, in responses. RAGTruth features a significant token imbalance as grounded tokens clearly outnumber the hallucinated ones. This imbalance is the reason for high token level accuracy in combination with comparably low F1 scores for the hallucination detection class. For all these reasons, accuracy was supported by using F1-score, precision and recall when evaluating the models and supplemented with confusion matrices.
+
+\begin{equation}
+    \text{Accuracy} =
+    \frac{1057}{1098}
+    \approx 96.27\%
+\end{equation}
+
+\begin{equation}
+    F_1 =
+    \frac{2(1057)}
+    {2(1057) + 41}
+    \approx 98.10\%
+\end{equation}
+
+\subsection{Importance of retrieved context}
+
+This experiment on inference ablations shows that importance of the retrieved context may differ greatly amongst a dataset and an architecture given. On PsiloQA context restriction to a max. of 512 tokens leads to no big difference in the aggregate results for both models. However, when limiting context size to the maximum of 512, there were few affected examples: only 1.91\% of English test examples passed were context truncated. These results do therefore not indicate that longer retrieved context length are generally unhelpful on PsiloQA. They show that the chosen context length changed relatively few inputs from the test set of psiloQA, during evaluation. As a round about half length examples from RAGTruth evaluation fell subject to the restriction, it was a more suitable subject to probe for context effects with regards to length. When tested ModernBERT experiences large performance loss when its retrieved retrieved context was restricted during inference. F1-score of the token-level falls by 19.12 percentage points on the entire test set (from 52.89\% to 33.77\% for the hallucinated class) and by 23.05 percentage points in test examples where the retrieved context is at least curtailed. Performance loss was primarily associated with decreased precision: token-level precision decreased from 53.67\% to 23.76\%, accompanied by recall increasing from 52.12\% to 58.38\%. Number of grounded test tokens being interpreted as hallucinated grew from 8,028 to 33,434 for ModernBERT, suggesting that removing potentially supporting evidence may cause the model to label far larger parts of the output as hallucinated.
+
+A generated statement can be supported by evidence located within the removed portion of the retrieved context. When this evidence becomes unavailable the model may decide that there is no available support for this claim anymore and thus classify it as unsupported. These predictions count as false positives against the original annotations, which were left untouched during the ablation. This is relevant for RAG systems from our perspective and the detection performance depends not only the generated response but on the availability of evidence it requires to verify its claims against. To determine the precise cause for each false positive prediction would require an additional round of qualitative error analysis.
+
+\subsection{Robustness to Context Restriction}
+
+Longformer proved to be more robust to context restriction on RAGTruth than ModernBERT under the inference conditions it was run against. While token-level F1-score decreased by 19.12 percentage points for the ModernBERT model, Longformer experienced a reduction of only 0.23 percentage points in test token-level F1-score. Indeed Longformer's response-level F1-score increased from 65.73\% to 66.64\% after context restriction on the test-set. There might have been some irrelevant/distracting pieces of evidence that once removed reduced their effects on the hallucination detection performance by Longformer. This can however not be supported based on aggregate metrics only. The response-level improvement was not universal though - validation split experienced instead of increase a reduction of Longformer's response-level F1 score. Longformer's token aligned span level F1-score reduced from 5.88\% to 5.15\% on the test set. More sophisticated recognition of response being hallucinated does not equal being able to identify hallucination, those findings show. Nonetheless it should be added that Longformer started its testing with lower full-context performance on RAGTruth - lower performance reduction may not highlight better reasoning but more stability of results at test-time under specific modification of input.
+
+\subsection{Consistency between Training and Inference}
+
+Context length can influence training - during the experiment a connection was spotted between the training and inference context lengths. The full retrieved context was used to fine-tune ModernBERT from its pretrained checkpoint, so restriction during inference introduced a difference between its training and inference conditions. Token-level F1-score with this being said lowered from at start 52.89\% until it reduced to 33.77\%. Retraining ModernBERT and running validation calibration with the same 512-token context however brought an improvement at its level to 48.44\%. Its restricted context based version was therefore able to recover roughly 76.8\% of performance that was lost in the context ablation. This suggests that loss of information during testing due to context removal may not have been the only contribution to that drop; the difference in configuration between training and testing may also have reduced performance. Training with restricted contexts could help the models and the internal processes going on inside them adapt and get a grip not only with reduced evidences present here and with decision-making to the reduced evidence. Nonetheless it is also true that the restricted- context model benefitted among several other things also by separate threshold calibration and checkpoint selection so the performance recovered cannot be attributed exclusively to retraining. A future test in which the original full-context model is threshold-calibrated with restricted-context validation data but its weights are kept unchanged could help distinguish the role of threshold adaptation from that of parameter adaptation. However, even with big recovery its response-level, token-level and character-level score was lower still of the restricted model than original full-context one so still beneficial to have additional retrieved pieces of evidence, at the same time context-aware training may reduce the negative effects if trained with consistency towards deployment environment. This can be understood as that models deployed with computational limits should be trained with those restrictions in mind too if aiming at increased accuracy.
+
+\subsection{Challenges in Hallucination Span Localization}
+
+In all my experiments, Response-level and Token-level classification performance exceeded the Span-level performance by a large margin.
+
+This is expected, as determining if a hallucination exists within the response is much easier than identifying its exact boundaries.
+
+A Model may correctly identify a few hallucinated tokens but fail to recover the whole extent of the span. Such a prediction is partially credit for Token-level or Character-level evaluation but potentially gains no credit for exact span matching.
+
+Moreover, strict character based span matching seems sensitive to ModernBERT's tokenization and whitespace alignment.
+
+To inspect this matter, I evaluated a gold-token oracle by substituting model token predictions with the ground-truth token labels.
+
+For ModernBERT trained on RAGTruth-reduced-context validation, the oracle achieved a Token-level F1-score of 100\% and Character-level F1-score of 99.02\%. However, its strict exact Span-level F1-score was 7.19\% only.
+
+When the oracle prediction was processed as whitespace-normalized span matching it achieved 98.58\% F1 while it scored 100\% when considered as token-aligned span matching.
+
+This demonstrates that strict character-based span matching produces harsh penalties on even perfect token-label predictions where the tokenizer boundaries do not coincide with the original annotation boundaries. Thus, exact matching measures a stricter localization objective as comparing it to Token-level classification,
+
+This is why whitespace-normalized and token-aligned span metrics were adopted along the strict exact span-match.
+
+However, once tokenization effects are attenuated, token aligned span-level F1-scores were still low on average in my experiments.
+
+This shows that hallucination boundary localization remains a genuine challenge, than being an artifact solely due to the evaluation procedure.
+
+Investigating explicit span prediction, boundary-aware training objectives or structured sequence decoding might help producing consistent predicted hallucination regions.
+
+\subsection{Experimental Limitations}
+
+There are some limitations that should be noted to provide meaningful interpretation of my experimental outcomes.
+
+First, I have used the English subset of the PsiloQA only. Although PsiloQA is made to support evaluation against multilingual questions, my experiments could not establish how the trained models perform for other languages such.
+
+Second, as mentioned before there was a huge imbalance on a response-level, resulting in high accuracy and positive class f-1 baseline for a naive always-hallucinated classifier. The trained models overcame this only moderately at the response level.
+
+Third, through performing the dataset pre-processing I discovered identical retrieved contexts repeated throughout the official PsiloQA splits. More specifically, 773 contexts appear in both training and validation splits while 922 context appear in training and test splits. Only 75 contexts were appeared in validation and test splits.
+
+This was reported. The official dataset splits were kept to preserve results in correspondence to such splits and organization but this overlapping can be considered as a limitation which potentially hinders independence of evaluation samples. Thus, it can contribute on an over optimistic estimation to the generalization levels.
+
+Fourth, the 512-token context limitation had little effect on PsiloQA, where it affected only nine validation examples and 21 test examples for each model.
+
+It is for the future works to provide stronger conclusions for such limitations on PsiloQA, which require including a larger subset of retrieved contexts that are longer.
+
+Fifth, limitations in available resources allowed only a restricted number of training configurations to be explored. The restricted-context training ablation was performed for ModernBERT on RAGTruth only, so there is no guarantee that this effect generalizes to Longformer, PsiloQA or other hallucination detection models.
+
+Sixth, each configuration were evaluated for a single random seed. Experiments using multiple seeds are recommended for characterizing training variability and also to ensure whether small performance differences are dependable or not statistically.
+
+Seventh, the experiments were trained on different hardware and with different physical batch sizes locally and on Kaggle, while keeping the effective batch size constant. Computational efficiency cannot be directly compared without controlling the hardware and software environments.
+
+Finally, checkpoints were selected based on the response-level validation F1 score. Since the task mainly involved detecting hallucination spans, it is possible that selecting checkpoints using the token-level or span-level F1 score would have yielded a different localization performance. Furthermore, future experiments might include other methods of checkpoint selection, hyperparameter configurations, attempts at tackling class-imbalance and context-disjoint evaluation splits.
 
 \section{Conclusion}
-\textit{... The conclusion of this study ...}
+
+In this study, we explored approaches at using long-context transformer architectures for detecting and localizing hallucinations in a typical paradigm of retrieval-augmented generation systems. ModernBERT and Longformer, were independently fine-tuned using the token-level hallucination annotations from the RAGTruth and the English subset of the PsiloQA datasets. Then their performance on detecting and localized hallucinations was evaluated at the response, token, character and span levels. Finally, the context-length ablation experiments were run and ModernBERT's and Longformer's performance evaluated again. The experiments show that ModernBERT outperformed Longformer across both datasets with response-level, token-level and character-level F1 scores. On RAGTruth, ModernBERT scored a held-out test response-level accuracy of 80.85\%, a response-level F1-score of 73.80\% and a token-level F1-score of 52.89\%. On PsiloQA, ModernBERT achieved a response-level F1 score of 98.55\% and token-level F1 score of 77.68\%, but the high performance at response-level must be balanced with the dataset's high level of class imbalance. The inference ablation experiments demonstrated how length of retrieved context can severely affect of hallucination detection performance, with ModernBERT trained over RAGTruth losing 19.12 percentage points in token-level F1 score when it is retrieved context on inference was restricted to 512 tokens. While being less affected, Longformer too displayed a fall in token-level F1 performance while already scoring lower at full context length than ModernBERT. The training ablation also showed that by separately training ModernBERT at limited context and recalibrating the optimal checkpoint on evaluation by validation set, roughly 76.8\% of the performance drop could be recovered further indicating on importance of preserving the conditions under that the hallucination detection systems would operate on when designing, training and evaluating. We also show that localizing the complete spans of hallucinations from both RAGTruth and PsiloQA proves much a more challenging task than detecting hallucination at the response level. Overall, in this study we examine the approaches and issues with token-level hallucination detection when long-context transformers architectures, identifying important limitations involved in context availability during training and at inference, the nature of datasets and annotations at hand and finally span localization. Future work could explore other kinds of configurations on training, evaluation on other languages, explicit prediction of span boundaries, mitigation of the problem of class-imbalance in PsiloQA or the robustness of models under varying levels of evidence.
+
 %% END OF CHAPTER 2
 
 
