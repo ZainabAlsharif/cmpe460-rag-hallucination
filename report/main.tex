@@ -9,7 +9,6 @@
 \usepackage{lipsum}
 \usepackage{graphicx}
 \usepackage{placeins}
-\usepackage{rotating}
 %
 %% MACROS
 %%  If any macro needed, define it here
@@ -1405,13 +1404,13 @@ Large judges like Lynx already do this kind of job well, with 70B parameters \ci
 a model with one-two billion parameter size would fare in being tasked with being a decent judge. So I worked with
 Qwen3-1.7B and Llama-3.2-1B-Instruct and trained them both with the same kind of data. Below is the overview of what I have done (Figure~\ref{fig:p3-architecture}). The remaining section walks you through it.
 
-\begin{sidewaysfigure}
+\begin{figure}[!ht]
     \centering
-    \includegraphics[width=\textheight]{figures/person3/architecture.pdf}
+    \includegraphics[width=\linewidth]{figures/person3/architecture.pdf}
     \caption{The LLM judge. The prompt goes through a frozen 4-bit decoder with LoRA adapters. The scores of
     the tokens `` Yes'' and `` No'' at the last position give the probability that the answer is hallucinated.}
     \label{fig:p3-architecture}
-\end{sidewaysfigure}
+\end{figure}
 
 \subsection{Input prompt}
 
@@ -1436,7 +1435,7 @@ an answer it cannot read. Batches are padded on the left, so the end of the prom
 The two backbones are based on the same block architectures (decoder-only transformers \cite{vaswani2017attention},
 of different sizes and depths). The two backbones are compared in Table~\ref{tab:p3-backbones}.
 
-\begin{table}[!htbp]
+\begin{table}[!ht]
     \centering
     \resizebox{\linewidth}{!}{%
     \begin{tabular}{l c c}
@@ -1561,7 +1560,7 @@ training and query sets. I apply its official train, validation and test split. 
 labels created by an LLM judge. The human labels and LLM labels agree on 75.3\% of the rows, so I apply the latter in
 one of my experiments.
 
-\begin{table}[!htbp]
+\begin{table}[!ht]
     \centering
     \resizebox{\linewidth}{!}{%
     \begin{tabular}{l r r r c}
@@ -1583,7 +1582,7 @@ one of my experiments.
 Every training run has the same code and settings, listed in Table~\ref{tab:p3-config}. They range from 74 to 140
 minutes on one Kaggle T4.
 
-\begin{table}[!htbp]
+\begin{table}[!ht]
     \centering
     \resizebox{\linewidth}{!}{%
     \begin{tabular}{l l}
@@ -1666,7 +1665,7 @@ RAGBench test set, Qwen3 correctly identifies 199 while issuing 204 false alarms
 detects only 116. For TRIVIA+, Qwen3 identifies 148 of 224 hallucinated answers and incorrectly flags 75 of 421
 supported ones.
 
-\begin{figure}[!htbp]
+\begin{figure}[!ht]
     \centering
     \includegraphics[width=.62\linewidth]{figures/person3/confusion_matrices.png}
     \caption{Confusion matrices of all runs on the test sets. Rows are the true labels and columns the predictions.}
@@ -1681,7 +1680,7 @@ possess a weak signal, albeit rarely committing to ``No''. The fine-tuned Qwen3 
 RAGBench and 0.662 on TRIVIA+, up from 0.006 and 0.025, respectively. The same margin can be visualized through a
 ROC-curve in Figure~\ref{fig:p3-roc}.
 
-\begin{figure}[!htbp]
+\begin{figure}[!ht]
     \centering
     \includegraphics[width=\linewidth]{figures/person3/roc_curves.png}
     \caption{ROC curves on the two test sets. The dashed line is a random guess.}
@@ -1695,7 +1694,7 @@ when Llama only reached 0.061. On \texttt{techqa}, where hallucinations are comm
 COVID group of 25 test answers are hallucinated, hence its F1 is zero for every model, rendering the score
 meaningless.
 
-\begin{figure}[!htbp]
+\begin{figure}[!ht]
     \centering
     \includegraphics[width=\linewidth]{figures/person3/f1_per_source.png}
     \caption{F1 of the hallucinated class for each source in the two test sets.}
@@ -1717,7 +1716,7 @@ while rank 8 appears distinctly worse. The table also includes scores using a fi
 situation changes: all three ranks are within a 0.016 macro-F1 difference of each other and their AUROC values are
 almost identical.
 
-\begin{table}[!htbp]
+\begin{table}[!ht]
     \centering
     \resizebox{\linewidth}{!}{%
     \begin{tabular}{c r c c c c c}
@@ -1733,6 +1732,31 @@ almost identical.
 \paragraph{Comparison with published results.} My judges can be directly compared against existing detectors on both
 datasets thanks to their published scores. Refer to Table~\ref{tab:p3-related} for this comparison. I compare mainly
 on AUROC. It does not depend on a threshold, and both papers report it.
+
+\begin{table}[!ht]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{l r c c c}
+        \textbf{Detector} & \textbf{Params} & \textbf{AUROC} & \textbf{F1} & \textbf{Acc.} \\ \hline
+        \multicolumn{5}{l}{\emph{RAGBench, AUROC per subset: \texttt{finqa} / \texttt{techqa} / \texttt{emanual}}} \\
+        Qwen + LoRA (mine) & 1.7B & \textbf{0.877} / 0.784 / \textbf{0.801} & & \\
+        Llama + LoRA (mine) & 1.2B & 0.717 / 0.756 / 0.645 & & \\
+        DeBERTa-v3-Large \cite{friel2024ragbench} & 0.4B & 0.81 / \textbf{0.86} / 0.76 & & \\
+        GPT-3.5 judge \cite{friel2024ragbench} & n/a & 0.57 / 0.51 / 0.54 & & \\ \hline
+        \multicolumn{5}{l}{\emph{TRIVIA+}} \\
+        Qwen + LoRA (mine) & 1.7B & \textbf{0.827} & 0.662 & \textbf{0.766} \\
+        Llama + LoRA (mine) & 1.2B & 0.778 & 0.633 & 0.726 \\
+        Mistral-7B + LoRA \cite{chen2026trivia} & 7B & 0.777 & 0.663 & 0.727 \\
+        Claude-3.5 judge \cite{chen2026trivia} & n/a & 0.766 & \textbf{0.694} & 0.749 \\
+        SelfCheckGPT \cite{chen2026trivia} & n/a & 0.795 & 0.675 & 0.757 \\
+    \end{tabular}
+    \caption{My judges and the published detectors on the same datasets. Qwen is Qwen3-1.7B and Llama is
+    Llama-3.2-1B-Instruct. The Claude judge is Claude-Sonnet-3.5, and SelfCheckGPT also ran on Claude. The RAGBench
+    paper gives only AUROC. The TRIVIA+ paper picked its thresholds on the test set, which makes its F1 and accuracy
+    higher. AUROC does not use a threshold.}
+    \label{tab:p3-related}
+\end{table}
 
 Table~\ref{tab:p3-related} presents the AUROC values on the RAGBench dataset, as reported by Friel et al.\ in their
 paper \cite{friel2024ragbench}. Among their models, the best detector is a fine-tuned DeBERTa-v3-Large, with around
@@ -1758,32 +1782,8 @@ me because Chen et al.\ chose their thresholds on the test data in favour of F1,
 validation data and fix them in test. Plus, I could not check whether all scores use the 645 answers of the same test
 set. So this seems to me close, not exact.
 
-\begin{table}[!htbp]
-    \centering
-    \small
-    \setlength{\tabcolsep}{4pt}
-    \begin{tabular}{l r c c c}
-        \textbf{Detector} & \textbf{Params} & \textbf{AUROC} & \textbf{F1} & \textbf{Acc.} \\ \hline
-        \multicolumn{5}{l}{\emph{RAGBench, AUROC per subset: \texttt{finqa} / \texttt{techqa} / \texttt{emanual}}} \\
-        Qwen + LoRA (mine) & 1.7B & \textbf{0.877} / 0.784 / \textbf{0.801} & & \\
-        Llama + LoRA (mine) & 1.2B & 0.717 / 0.756 / 0.645 & & \\
-        DeBERTa-v3-Large \cite{friel2024ragbench} & 0.4B & 0.81 / \textbf{0.86} / 0.76 & & \\
-        GPT-3.5 judge \cite{friel2024ragbench} & n/a & 0.57 / 0.51 / 0.54 & & \\ \hline
-        \multicolumn{5}{l}{\emph{TRIVIA+}} \\
-        Qwen + LoRA (mine) & 1.7B & \textbf{0.827} & 0.662 & \textbf{0.766} \\
-        Llama + LoRA (mine) & 1.2B & 0.778 & 0.633 & 0.726 \\
-        Mistral-7B + LoRA \cite{chen2026trivia} & 7B & 0.777 & 0.663 & 0.727 \\
-        Claude-3.5 judge \cite{chen2026trivia} & n/a & 0.766 & \textbf{0.694} & 0.749 \\
-        SelfCheckGPT \cite{chen2026trivia} & n/a & 0.795 & 0.675 & 0.757 \\
-    \end{tabular}
-    \caption{My judges and the published detectors on the same datasets. Qwen is Qwen3-1.7B and Llama is
-    Llama-3.2-1B-Instruct. The Claude judge is Claude-Sonnet-3.5, and SelfCheckGPT also ran on Claude. The RAGBench
-    paper gives only AUROC. The TRIVIA+ paper picked its thresholds on the test set, which makes its F1 and accuracy
-    higher. AUROC does not use a threshold.}
-    \label{tab:p3-related}
-\end{table}
 
-\clearpage
+\FloatBarrier
 \section{Discussion}
 
 Here I go back through the parts of the method from Section~\ref{sec:p3-method} and look at what each one did to the

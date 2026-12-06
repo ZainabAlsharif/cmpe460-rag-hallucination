@@ -29,7 +29,7 @@ DATA_FILL, DATA_EDGE = "#dceafa", "#2a78d6"  # data / inputs / outputs: palette 
 class ArchitectureDiagram:
     """Draws the judge pipeline: prompt → 4-bit LLM with LoRA → Yes/No read-out → decision."""
 
-    def __init__(self, width: float = 11.0, height: float = 5.6):
+    def __init__(self, width: float = 7.6, height: float = 7.5):
         self.fig, self.ax = plt.subplots(figsize=(width, height))
         self.ax.set_xlim(0, width)
         self.ax.set_ylim(0, height)
@@ -58,76 +58,76 @@ class ArchitectureDiagram:
 
     # ------------------------------------------------------------------ parts
     def draw_prompt(self):
-        x, w = 0.25, 2.25
-        self.label(x + w / 2, 5.25, "1. Input prompt", size=9.5, color=INK, weight="bold")
+        x, w = 0.15, 2.55
+        self.label(x + w / 2, 7.3, "1. Input prompt", size=9.5, color=INK, weight="bold")
         rows = [
-            ("Context: retrieved documents\n(cut first if too long)", 3.55, 0.95),
-            ("Question: …", 3.0, 0.45),
-            ("Answer: LLM response\nto be checked", 2.25, 0.65),
-            ("Is every claim supported…?\nVerdict (Yes or No):", 1.5, 0.65),
+            ("Context: retrieved documents\n(cut first if too long)", 6.1, 0.9),
+            ("Question: …", 5.55, 0.42),
+            ("Answer: LLM response\nto be checked", 4.8, 0.6),
+            ("Is every claim supported…?\nVerdict (Yes or No):", 4.05, 0.6),
         ]
         for text, y, h in rows:
             self.box(x, y, w, h, text, fill=DATA_FILL, edge=DATA_EDGE, size=8, align="left")
-        self.label(x + w / 2, 1.2, "≤ 1,536 tokens, left-padded", size=7.5)
+        self.label(x + w / 2, 3.82, "≤ 1,536 tokens, left-padded", size=7.5)
 
     def draw_llm(self):
-        x, w = 3.05, 4.0
-        self.label(x + w / 2, 5.25, "2. Decoder LLM (Qwen3-1.7B / Llama-3.2-1B)", size=9.5, color=INK, weight="bold")
-        self.box(x, 1.05, w, 3.95, fill="#fcfcfb", edge=FROZEN_EDGE, ls="--", lw=1.0)
-        self.label(x + w - 0.1, 4.82, "4-bit NF4 weights", size=7.5, ha="right", style="italic")
-        # embedding (bottom) and LM head (top)
-        self.box(x + 0.3, 1.25, w - 0.6, 0.42, "Token embeddings (frozen)", size=8)
-        self.box(x + 0.3, 4.2, w - 0.6, 0.42, "LM head → next-token scores (frozen)", size=8)
-        # one transformer layer, repeated L times
-        lx, ly, lwid, lh = x + 0.3, 1.9, w - 0.6, 2.1
+        x, w = 3.05, 4.4
+        self.label(x + w / 2, 7.3, "2. Decoder LLM (Qwen3-1.7B / Llama-3.2-1B)", size=9.5, color=INK, weight="bold")
+        self.box(x, 3.7, w, 3.35, fill="#fcfcfb", edge=FROZEN_EDGE, ls="--", lw=1.0)
+        self.label(x + w - 0.1, 6.9, "4-bit NF4 weights", size=7.5, ha="right", style="italic")
+        # data flows downward: embeddings (top) -> L layers -> LM head (bottom)
+        self.box(x + 0.3, 6.33, w - 0.6, 0.4, "Token embeddings (frozen)", size=8)
+        self.box(x + 0.3, 3.82, w - 0.6, 0.4, "LM head → next-token scores (frozen)", size=8)
+        lx, ly, lwid, lh = x + 0.3, 4.4, w - 0.6, 1.75
         self.box(lx, ly, lwid, lh, fill="#f6f5f3", edge=FROZEN_EDGE, lw=1.0)
-        self.label(lx + lwid - 0.1, ly + lh - 0.17, "× L layers", size=8, ha="right", color=INK, weight="bold")
-        self.box(lx + 0.15, ly + 1.12, 2.2, 0.62, "RMSNorm → causal self-attention\n(GQA, RoPE) — q, k, v, o", size=7.5)
-        self.box(lx + 0.15, ly + 0.25, 2.2, 0.62, "RMSNorm → SwiGLU MLP\ngate, up, down", size=7.5)
-        for yy in (ly + 1.12, ly + 0.25):
-            self.box(lx + 2.5, yy + 0.08, 0.75, 0.46, "+ LoRA", fill=TRAIN_FILL, edge=TRAIN_EDGE, size=8, weight="bold")
-        # vertical data flow inside the model
-        cx = x + w / 2 - 0.35
-        self.arrow(cx, 1.67, cx, 2.15)
-        self.arrow(cx, 3.84, cx, 4.2)
+        self.label(lx + lwid - 0.1, ly + lh - 0.15, "× L layers", size=8, ha="right", color=INK, weight="bold")
+        self.box(lx + 0.15, ly + 0.9, 2.6, 0.6, "RMSNorm → causal self-attention\n(GQA, RoPE) — q, k, v, o", size=7.5)
+        self.box(lx + 0.15, ly + 0.1, 2.6, 0.6, "RMSNorm → SwiGLU MLP\ngate, up, down", size=7.5)
+        for yy in (ly + 0.9, ly + 0.1):
+            self.box(lx + 2.9, yy + 0.07, 0.8, 0.46, "+ LoRA", fill=TRAIN_FILL, edge=TRAIN_EDGE, size=8, weight="bold")
+        cx = lx + 1.45
+        self.arrow(cx, 6.33, cx, ly + lh)
+        self.arrow(cx, ly + 0.9, cx, ly + 0.7)
+        self.arrow(cx, ly + 0.1, cx, 4.22)
 
     def draw_readout(self):
-        x, w = 7.55, 1.6
-        self.label(x + w / 2, 5.25, "3. Verbaliser read-out", size=9.5, color=INK, weight="bold")
-        self.box(x, 3.95, w, 0.75, "scores at the\nlast position", size=8)
-        self.box(x, 2.75, w, 0.85, "keep only\n\" Yes\"   \" No\"", fill=DATA_FILL, edge=DATA_EDGE, size=8.5)
-        self.box(x, 1.55, w, 0.85, "softmax over 2\n→ P(hallucinated)", fill=DATA_FILL, edge=DATA_EDGE, size=8.5)
-        self.arrow(x + w / 2, 3.95, x + w / 2, 3.6)
-        self.arrow(x + w / 2, 2.75, x + w / 2, 2.4)
+        y, h = 2.15, 0.8
+        self.label(2.8, 3.2, "3. Verbaliser read-out", size=9.5, color=INK, weight="bold")
+        self.box(0.15, y, 1.45, h, "scores at the\nlast position", size=8)
+        self.box(1.95, y, 1.45, h, "keep only\n\" Yes\"   \" No\"", fill=DATA_FILL, edge=DATA_EDGE, size=8.5)
+        self.box(3.75, y, 1.75, h, "softmax over 2\n→ P(hallucinated)", fill=DATA_FILL, edge=DATA_EDGE, size=8.5)
+        self.arrow(1.6, y + h / 2, 1.95, y + h / 2)
+        self.arrow(3.4, y + h / 2, 3.75, y + h / 2)
 
     def draw_decision(self):
-        x, w = 9.55, 1.25
-        self.label(x + w / 2, 5.25, "4. Decision", size=9.5, color=INK, weight="bold")
-        self.box(x, 2.55, w, 0.8, "P ≥ τ ?\n(τ tuned on\nvalidation)", size=8)
-        self.box(x, 3.8, w, 0.6, "Hallucinated", fill=DATA_FILL, edge=DATA_EDGE, size=8.5, weight="bold")
-        self.box(x, 1.5, w, 0.6, "Supported", fill=DATA_FILL, edge=DATA_EDGE, size=8.5, weight="bold")
-        self.arrow(x + w / 2, 3.35, x + w / 2, 3.8, text="yes", text_dy=0.0, text_dx=0.08)
-        self.arrow(x + w / 2, 2.55, x + w / 2, 2.1, text="no", text_dy=0.0, text_dx=0.08)
+        self.label(6.7, 3.2, "4. Decision", size=9.5, color=INK, weight="bold")
+        self.box(5.95, 2.15, 1.5, 0.8, "P ≥ τ ?\n(τ tuned on\nvalidation)", size=8)
+        self.box(4.75, 1.0, 1.4, 0.5, "Hallucinated", fill=DATA_FILL, edge=DATA_EDGE, size=8.5, weight="bold")
+        self.box(6.35, 1.0, 1.1, 0.5, "Supported", fill=DATA_FILL, edge=DATA_EDGE, size=8.5, weight="bold")
+        self.arrow(6.3, 2.15, 5.6, 1.5, text="yes", text_dy=0.0, text_dx=-0.42)
+        self.arrow(7.05, 2.15, 6.95, 1.5, text="no", text_dy=0.0, text_dx=0.08)
+        self.arrow(5.5, 2.55, 5.95, 2.55)
 
     def draw_connections(self):
-        self.arrow(2.5, 3.0, 3.05, 3.0)  # prompt → LLM
-        self.arrow(7.05, 4.41, 7.55, 4.33)  # LM head → read-out
-        self.arrow(9.15, 1.97, 9.55, 2.95)  # probability → decision
+        self.arrow(2.7, 6.53, 3.05, 6.53)  # prompt -> embeddings
+        # LM head (bottom of the LLM) -> first read-out box, as an elbow
+        self.ax.plot([5.25, 5.25, 0.88], [3.82, 3.5, 3.5], color=INK_2, linewidth=1.3)
+        self.arrow(0.88, 3.5, 0.88, 2.95)
 
     def draw_lora_and_legend(self):
-        y = 0.18
-        self.box(3.05, y, 4.0, 0.72, "", fill="#fffaf7", edge=TRAIN_EDGE, lw=1.0)
-        self.ax.text(3.17, y + 0.48, "LoRA on every projection W:", fontsize=8 * FONT_SCALE, color=INK, weight="bold", va="center")
-        self.ax.text(3.17, y + 0.2, "h = W x + (α / r) · B A x;   W frozen,  A and B trained,  r = 16",
+        y = 1.0
+        self.box(0.15, y, 4.4, 0.72, "", fill="#fffaf7", edge=TRAIN_EDGE, lw=1.0)
+        self.ax.text(0.27, y + 0.48, "LoRA on every projection W:", fontsize=8 * FONT_SCALE, color=INK, weight="bold", va="center")
+        self.ax.text(0.27, y + 0.2, "h = W x + (α / r) · B A x;   W frozen,  A and B trained,  r = 16",
                      fontsize=7.8 * FONT_SCALE, color=INK, va="center")
-        lx = 7.55
+        lx = 2.75
         for i, (fill, edge, text) in enumerate([(FROZEN_FILL, FROZEN_EDGE, "frozen (not trained)"),
                                                 (TRAIN_FILL, TRAIN_EDGE, "trained (< 2% of parameters)"),
                                                 (DATA_FILL, DATA_EDGE, "data / prediction")]):
-            yy = 0.72 - i * 0.26
+            yy = 0.68 - i * 0.26
             self.box(lx, yy - 0.08, 0.28, 0.16, fill=fill, edge=edge, lw=1.0)
             self.label(lx + 0.38, yy, text, size=7.5, ha="left")
-        self.label(0.25, 0.55, "Loss (training): class-weighted\ncross-entropy over {Yes, No}", size=7.5, ha="left")
+        self.label(0.15, 0.42, "Loss (training): class-weighted\ncross-entropy over {Yes, No}", size=7.5, ha="left")
 
     def draw(self):
         self.draw_prompt()
@@ -143,7 +143,7 @@ class ArchitectureDiagram:
         fig = self.draw()
         fig.tight_layout(pad=0.2)
         fig.savefig(out_dir / "architecture.pdf")
-        fig.savefig(out_dir / "architecture.png", dpi=220)
+        fig.savefig(out_dir / "architecture.png", dpi=250)
         plt.close(fig)
         print(f"Wrote {out_dir / 'architecture.pdf'} and .png")
 
