@@ -1,0 +1,7 @@
+transformers==4.57.1
+datasets>=3.2,<5
+numpy>=1.26,<3
+scikit-learn>=1.4,<2
+tqdm>=4.66
+wandb>=0.28,<1
+torch>=2.6,<3
