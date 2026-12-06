@@ -426,7 +426,7 @@ as names repeat (517 of 3,994 test examples). On FaithDial, 1,605 test examples 
 the training split (the official splits are built this way), but accuracy on them is almost the same as on the other
 3,670 (95.9\% against 95.8\% for RoBERTa). So the high scores do not come from leaked examples.
 
-\paragraph{Errors.} Almost all the remaining errors on HaluEval-QA are of one kind. Hallucinated answers that are
+\paragraph{Errors.} Almost half of the remaining errors on HaluEval-QA are of one kind. Hallucinated answers that are
 copied word for word from the passage (15 test examples) are wrong in about three out of four runs, while every other
 group has an error rate below 1.1\%. On FaithDial misses are more common than false alarms (5.2\% against 3.2\% for
 RoBERTa), and short responses of 4 to 10 words are the hardest.
@@ -441,7 +441,7 @@ logistic regression on word overlap, so a 99.4\% encoder is only one point bette
 down. The reason is how the data was made: the correct answers are short spans from the passage, and the hallucinated
 ones were written by ChatGPT, which makes them longer and lets them use words that are not in the passage. FaithDial is
 harder to cheat on, because the edited and the original response are written in the same conversational style; that
-is why the surface baselines fail on it and the encoders lose four points there.
+is why the surface baselines fail on it and the encoders lose about three points there.
 
 \paragraph{Input pair and context.} The wrong-context test shows that the models do use the context they are given: a
 mismatched passage makes them reject 76\% to 92\% of grounded answers. However, the response-only runs show that the
@@ -493,8 +493,7 @@ encoders learned a little real grounding on top of a lot of dataset-specific sho
 
 For future work I would test the same models on data with natural hallucinations, such as RAGTruth, where the correct
 and hallucinated answers are written by the same systems and cannot be told apart by length or copying. I would also
-build harder negative examples for HaluEval-QA, such as answers copied from the wrong part of the passage, since those
-were the only examples the models still got wrong.
+build harder negative examples for HaluEval-QA, such as answers copied from the wrong part of the passage, since those were the examples the models got wrong most often.
 %% END OF CHAPTER 1
 
 
