@@ -306,7 +306,7 @@ The chosen datasets both suited span-level hallucination detection and provided 
 
 \subsubsection{RAGTruth}
 
-RAGTruth is a resource focused on measuring grounding and hallucination in RAG systems, boasting roughly 18,000 LLM-produced responses covering tasks like QA, summarisation and data-to-text generation. Manual annotations of hallucinated spans allow models to learn what precisely in a response is not based on the evidence provided in the context. \cite{ragtruth2024}
+RAGTruth is a resource focused on measuring grounding and hallucination in RAG systems, boasting roughly 18,000 LLM-produced responses covering tasks like QA, summarisation and data-to-text generation. Manual annotations of hallucinated spans allow models to learn what precisely in a response is not based on the evidence provided in the context. \cite{niu2024ragtruth}
 
 The variant of RAGTruth used in this study was obtained from Hugging Face and provided 15,090 training examples plus 2,700 test examples. Since the data does not offer a separate validation set, roughly 10\% of the training context groups were set aside as validation examples. Furthermore, responses with identical contexts were assigned to the same partition to curtail unwanted data leakage across training and validation.
 
@@ -314,7 +314,7 @@ This divided the set into 13,584 training, 1,506 validation and 2,700 test examp
 
 \subsubsection{PsiloQA}
 
-PsiloQA is a multilingual dataset crafted for span-level hallucination detection drawing on Wikipedia articles as reference context, comprising of generations annotated with hallucinated spans spanning 14 languages. \cite{psiloqa2025}
+PsiloQA is a multilingual dataset crafted for span-level hallucination detection drawing on Wikipedia articles as reference context, comprising of generations annotated with hallucinated spans spanning 14 languages. \cite{rykov2025psiloqa}
 
 To be consistent with RAGTruth and model choices, only the English-language examples from PsiloQA were retained. Its original training, validation and test partitions remained intact.
 
@@ -372,7 +372,7 @@ ModernBERT is a transformer-based bidirectional encoder aimed at making the popu
 
 The attention layers of ModernBERT alternate between local attention (focusing on nearby token relationships) and global attention to capture longer-span information. Global attention is used every third layer.
 
-I chose it also because I saw it used in LettuceDetect where an encoder-based token classification proved to be a good approach to solve RAG hallucination detection. \cite{lettucedetect2025}
+I chose it also because I saw it used in LettuceDetect where an encoder-based token classification proved to be a good approach to solve RAG hallucination detection. \cite{kovacs2025lettucedetect}
 
 \subsubsection{Longformer-base-4096}
 
