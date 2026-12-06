@@ -201,10 +201,11 @@ def main() -> None:
     if args.run_name:
         overrides.update(run_name=args.run_name, output_dir=f"outputs/{args.run_name}")
     cfg = ExperimentConfig.from_yaml(args.config, **overrides)
-    if args.lora_r and not args.run_name:  # keep rank-ablation runs from overwriting the main run
-        cfg.run_name = f"{cfg.run_name}_r{args.lora_r}"
-        cfg.output_dir = f"{cfg.output_dir}_r{args.lora_r}"
-        cfg.lora_alpha = 2 * args.lora_r
+    if args.lora_r:
+        cfg.lora_alpha = 2 * args.lora_r  # alpha = 2r, for every rank
+        if not args.run_name:  # keep rank-ablation runs from overwriting the main run
+            cfg.run_name = f"{cfg.run_name}_r{args.lora_r}"
+            cfg.output_dir = f"{cfg.output_dir}_r{args.lora_r}"
     Experiment(cfg).run()
 
 

@@ -58,9 +58,13 @@ class JudgeEvaluation:
         self.threshold = self._load_threshold()
 
     def _load_threshold(self) -> float:
-        if self.run_dir and (self.run_dir / "threshold.json").exists():
-            return float(json.loads((self.run_dir / "threshold.json").read_text())["threshold"])
-        return 0.5
+        if self.run_dir is None:
+            return 0.5  # zero-shot baseline: no validation set was used, so the threshold is 0.5
+        path = self.run_dir / "threshold.json"
+        if not path.exists():
+            raise FileNotFoundError(f"{path} is missing. A fine-tuned run must have the threshold picked on "
+                                    "validation; train the run again instead of falling back to 0.5.")
+        return float(json.loads(path.read_text())["threshold"])
 
     def run(self) -> dict:
         started = time.time()
