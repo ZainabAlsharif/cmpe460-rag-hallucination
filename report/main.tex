@@ -117,9 +117,9 @@ own. Their RAGTruth corpus contains close to 18,000 responses that six LLMs gene
 down to the word level for question answering, data-to-text writing and news summarisation \cite{niu2024ragtruth}.
 PsiloQA extends span-level labels to 14 languages and keeps the cost low by letting GPT-4o mark the hallucinated
 spans \cite{rykov2025psiloqa}. RAGBench collects about 100,000 RAG examples from five industry domains, including
-finance, law and customer support, and labels them with GPT-4 \cite{friel2024ragbench}. TRIVIA+ takes the
-opposite route: up to six people annotated each sample, its contexts are the longest of any published benchmark,
-and the authors release extra sets of noisy labels for testing detectors under imperfect supervision
+finance, law and customer support, and labels them with GPT-4 \cite{friel2024ragbench}. In contrast, in
+TRIVIA+ up to 6 people annotated each sample, its contexts are the longest of any published benchmark and the
+authors release extra sets of noisy labels for testing detectors under imperfect supervision
 \cite{chen2026trivia}.
 
 The first detectors needed no training. SelfCheckGPT samples several answers to the same prompt and reads
@@ -128,8 +128,8 @@ split the answer into statements and check each one against the context \cite{es
 large model at least once per checked answer, which adds cost and delay to every response.
 
 Fine-tuned encoders are the cheaper option. Luna is a DeBERTa-large encoder with 440M parameters trained on RAG
-data from several industries. It beat GPT-3.5 and commercial evaluation tools while cutting cost by 97\% and
-latency by 91\% \cite{belyi2025luna}. The RAGBench authors came to a similar conclusion: on their data, LLM judges
+data from several industries. It beat GPT-3.5 and commercial evaluation tools, while costing only 3\% as much to run,
+with 9\% of the latency \cite{belyi2025luna}. The RAGBench authors came to a similar conclusion: on their data, LLM judges
 struggled to match a fine-tuned RoBERTa model \cite{friel2024ragbench}. The weak point of encoders such as RoBERTa
 is length. They read at most 512 tokens, so long retrieved documents get cut off. LettuceDetect avoids this with
 ModernBERT, which reads up to 8,192 tokens, and it tags hallucinated tokens directly. Its large model reached
