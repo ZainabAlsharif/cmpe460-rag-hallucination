@@ -1247,8 +1247,7 @@ Verdict (Yes or No):
 A prompt is at most 1,536 tokens long. I capped the prompt at this length as after timing, I noticed that longer
 prompts do not complete within one 12 hour Kaggle session on the T4. The question is capped at 256 tokens and the
 answer at 512. If the context is still too large, it is trimmed. The answer is never trimmed as a judge cannot check
-an answer it cannot read. Batches are padded on the left, so the end of the prompt is always the last position. The
-verdict is read and the value looked for there.
+an answer it cannot read. Batches are padded on the left, so the end of the prompt is always the last position. That is where the verdict is read.
 
 \subsection{Backbone models}
 
@@ -1369,8 +1368,7 @@ concatenated into one context, separated by ``[Document 1]'', etc. The label is 
 
 Its \texttt{finqa} subset is much larger than the others and has 92\% supported training answers. I draw a random
 sample of its training rows numbering 2,000 while maintaining the original class ratio for the run to fit into a
-Kaggle session. The disproportionate size of the subset is controlled and ensured that other subset results are not
-affected negatively. For validation, similarly selected 600 rows are taken. The test set is the whole. In
+Kaggle session. This controls the disproportionate size of the subset and ensures that the other subsets are not affected negatively. For validation, similarly selected 600 rows are taken. The test set is the whole. In
 Table~\ref{tab:p3-data}, you can view the sizes.
 
 \paragraph{TRIVIA+.} TRIVIA+ \cite{chen2026trivia} is small, its labels however derive from human judgments. Up to
@@ -1613,9 +1611,7 @@ results.
 indication, meaning an AUROC value greater than 0.5, but rarely they gave ``No'' as an answer. However, when
 approximately 1\% of the weights became trainable, the same models began to pick up on 34--68\% of the
 hallucinations. The level varied depending on the model and the testing data. A significant portion of this skill,
-then, is contained within the initial pretrained modules; the small adapter suffices to turn it into a practical decision. Caveat being, my experiments using prompts with models
-initially configured do not incorporate their unique chat templates but adopt the same plain prompt used in training.
-Incorporating such a tool might slightly boost the zero-shot judges. TRIVIA+'s studies indicate that an LLM judge
+then, is contained within the initial pretrained modules; the small adapter suffices to turn it into a practical decision. Caveat being, my zero-shot experiments do not use the models' own chat templates but adopt the same plain prompt used in training. Using the chat templates might slightly boost the zero-shot judges. TRIVIA+'s studies indicate that an LLM judge
 informed by cues represents a strong starting point \cite{chen2026trivia}, but those judges were implemented on a
 much larger scale than the ones in my work, which have 1B to 2B parameters.
 
