@@ -158,17 +158,18 @@ Her question is whether a short-context encoder learns to compare the answer wit
 up shortcuts from the way the hallucinated answers were written.
 
 Abdulrahman Alsharif trains ModernBERT-base and Longformer-base-4096 as token taggers on RAGTruth and the English
-part of PsiloQA. Both models read up to 4,096 tokens in his setup, so he can measure how much a detector loses when
-the context is cut to 512 tokens.
+part of PsiloQA. In his setting, both models read up to 4,096 tokens, so that he can measure how much a detector
+loses after the context is cut to 512 tokens.
 
-Zainab Alsharif fine-tunes Qwen3-1.7B and Llama-3.2-1B-Instruct as LLM judges on RAGBench and TRIVIA+, using
-LoRA on 4-bit models. She also tests whether a judge trained on GPT-4 labels still works on human labels without
-any retraining.
+Zainab Alsharif actually fine-tunes Qwen3-1.7B and Llama-3.2-1B-Instruct as LLM judges on both RAGBench and TRIVIA+,
+using LoRA on 4-bit models. Moreover, she checks whether a judge trained on GPT-4 labels still works on human labels
+(without any retraining).
 
-For every run we report accuracy and the F1 score of the hallucinated class. Accuracy alone can mislead on this
-task. Only 12.4\% of the responses in our RAGBench test split are hallucinated, so a detector that always answers
-``supported'' would score 87.6\% accuracy without catching a single hallucination. The rest of the report has one
-chapter per member, each with its own methodology, experiments, discussion and conclusion.
+For every run, we report accuracy and the F1 score of the hallucinated class, since accuracy alone might mislead on
+this task. Only 12.4\% of the responses in our RAGBench test split are hallucinated, so a detector that always
+answers ``supported'' would score 87.6\% accuracy without detecting a single one. The rest of the report has one
+chapter per member, with each chapter's own methodology, experiments, discussion and conclusion. The references for
+all chapters follow after the last chapter's conclusion.
 %% END OF INTRODUCTION (shared)
 
 \newpage
