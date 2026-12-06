@@ -150,28 +150,8 @@ prompted LLM judge was already a strong baseline, and noisy training labels lowe
 
 Our group chose classification as the deep learning task and hallucination detection for RAG as the application.
 Each member followed one of the three directions above with two datasets and two models, giving twelve training
-runs in total. Every run used free T4 GPUs on Kaggle or Colab, so each model and its training setup had to fit in
+runs in total (Table~\ref{tab:group-results}). Every run used free T4 GPUs on Kaggle or Colab, so each model and its training setup had to fit in
 16\,GB of memory.
-
-Raihana Grine trains RoBERTa-base and DeBERTa-v3-base as response-level classifiers on HaluEval-QA and FaithDial.
-Her question is whether a short-context encoder learns to compare the answer with the context, or whether it picks
-up shortcuts from the way the hallucinated answers were written.
-
-Abdulrahman Alsharif trains ModernBERT-base and Longformer-base-4096 as token taggers on RAGTruth and the English
-part of PsiloQA. In his setting, both models read up to 4,096 tokens, so that he can measure how much a detector
-loses after the context is cut to 512 tokens.
-
-Zainab Alsharif actually fine-tunes Qwen3-1.7B and Llama-3.2-1B-Instruct as LLM judges on both RAGBench and TRIVIA+,
-using LoRA on 4-bit models. Moreover, she checks whether a judge trained on GPT-4 labels still works on human labels
-(without any retraining).
-
-For every run, we report accuracy and the F1 score of the hallucinated class, since accuracy alone might mislead on
-this task. Only 12.4\% of the responses in our RAGBench test split are hallucinated, so a detector that always
-answers ``supported'' would score 87.6\% accuracy without detecting a single one. The rest of the report has one
-chapter per member, with each chapter's own methodology, experiments, discussion and conclusion. The references for
-all chapters follow after the last chapter's conclusion.
-
-Table~\ref{tab:group-results} gives the main test results of all twelve runs.
 
 \begin{center}
     \resizebox{\linewidth}{!}{%
@@ -190,6 +170,24 @@ Table~\ref{tab:group-results} gives the main test results of all twelve runs.
     mean of three seeds. $\times$: the model was not trained on that dataset; --: result not available yet.}
     \label{tab:group-results}
 \end{center}
+
+Raihana Grine trains RoBERTa-base and DeBERTa-v3-base as response-level classifiers on HaluEval-QA and FaithDial.
+Her question is whether a short-context encoder learns to compare the answer with the context, or whether it picks
+up shortcuts from the way the hallucinated answers were written.
+
+Abdulrahman Alsharif trains ModernBERT-base and Longformer-base-4096 as token taggers on RAGTruth and the English
+part of PsiloQA. In his setting, both models read up to 4,096 tokens, so that he can measure how much a detector
+loses after the context is cut to 512 tokens.
+
+Zainab Alsharif actually fine-tunes Qwen3-1.7B and Llama-3.2-1B-Instruct as LLM judges on both RAGBench and TRIVIA+,
+using LoRA on 4-bit models. Moreover, she checks whether a judge trained on GPT-4 labels still works on human labels
+(without any retraining).
+
+For every run, we report accuracy and the F1 score of the hallucinated class, since accuracy alone might mislead on
+this task. Only 12.4\% of the responses in our RAGBench test split are hallucinated, so a detector that always
+answers ``supported'' would score 87.6\% accuracy without detecting a single one. The rest of the report has one
+chapter per member, with each chapter's own methodology, experiments, discussion and conclusion.
+
 %% END OF INTRODUCTION (shared)
 
 \newpage
